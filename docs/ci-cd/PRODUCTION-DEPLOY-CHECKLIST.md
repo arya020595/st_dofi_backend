@@ -6,23 +6,27 @@ inline; the explanations are in [`deploy/README.md`](../../deploy/README.md), th
 [backend runbook](../../deploy/production/backend/README.md) and the [database runbook](../../deploy/production/database/README.md);
 the design is in [`production-4-server-architecture.md`](../architecture/production-4-server-architecture.md). Tick the boxes in order.
 
-## Go-live readiness: staff sign-in through Active Directory (updated 2026-10-28)
+## Go-live readiness: staff sign-in through Active Directory (updated 2026-12-01)
 
 ```text
-Application implementation:       [x] LOCAL VERIFIED      branch feat/active-directory-login, PR #101 open; not merged, not deployed
-Automated test suite:             [x] COMPLETE            929 runs, 0 failures, 0 errors, 0 skips (2026-10-28)
-Simulated AD integration:         [x] LOCAL VERIFIED      real LDAPS bind against a local simulator, 29 end-to-end tests
-Real AD connectivity:             [ ] NOT TESTED          PENDING INFRASTRUCTURE (DNS, port, firewall, certificate)
-Real AD authentication:           [ ] NOT TESTED          PENDING CLIENT (test account, bind format)
-Production security readiness:    [ ] BLOCKED             sections 3 and 4 below
+Application implementation:       [x] COMPLETE            deployed to production (image d51d737), AD_TRANSPORT=plain
+Automated test suite:             [x] COMPLETE            961 runs, 0 failures (2026-11-26)
+Simulated AD integration:         [x] LOCAL VERIFIED      LDAPS and plain LDAP against local simulators
+Real AD connectivity:             [x] COMPLETE            DNS, 389 and 636 from the backend container (2026-11-26)
+Real AD authentication:           [x] COMPLETE (API)      service-account bind and API sign-in 200 (2026-12-01); portal test pending
+Production security readiness:    [ ] BLOCKED             plain LDAP accepted by the client; sections 3 and 4, blockers below
 Production deployment approval:   [ ] PENDING CLIENT
 
 Overall Go-Live Decision: NO-GO
 ```
 
-**Why NO-GO.** Staff can only sign in through the directory, and nothing has ever been sent to the real one. Until a
-test account has bound successfully from the production backend container, over a verified certificate, the staff
-sign-in is unproven. Fishermen and Jetty Managers (BruneiID) are not affected.
+**Why still NO-GO.** Staff sign-in now works against the real AD (2026-12-01). What remains:
+- the admin still runs on a shared service account,
+- the demo accounts are still in the database,
+- the plain-LDAP decision is not yet confirmed in writing,
+- the blockers below.
+
+Fishermen and Jetty Managers (BruneiID) are not affected.
 
 How to read this: `LOCAL VERIFIED` means it passed against code or the **local simulator only** (a test stand-in
 that proves our side of the protocol, not the client's directory). Nothing marked `[x]` here has been tested against the
@@ -66,26 +70,24 @@ Status words: `[x] COMPLETE` verified with evidence · `[x] LOCAL VERIFIED` simu
 | Jetty Manager, Fisherman and BruneiID flows unchanged | [x] COMPLETE | Local | Full suite green; `SessionAndAccessTest` (they never reach the directory) | Engineering | none | 2026-10-28 |
 | Hostile input (empty, missing, NUL byte, oversized, malformed payload), throttling (429), password never logged | [x] LOCAL VERIFIED | Local | `SignInTest`. The test env uses a null cache, so the 429 test installs an in-memory store. **Found and fixed:** a NUL byte in a username or in a local password made Devise's own lookup raise (HTTP 500); the strategy now refuses it with 401 | Engineering | none | 2026-10-28 |
 
-### 3. Active Directory infrastructure (all of this is the real environment, and none of it is tested)
+### 3. Active Directory infrastructure (tested on production 2026-11-26 and 2026-12-01)
 
-Candidate servers, **not confirmed**: `prtauthpro1.mprt.eg.gov.bn` (10.112.12.13), `prtauthpro2.mprt.eg.gov.bn`
-(10.112.12.17), `prtauthpro3.mprt.eg.gov.bn` (10.240.64.16); candidate port TCP `3269`. The IPs are for the firewall
-only; the application rejects IPs as `AD_HOST` because the certificate name is verified.
+Servers: `prtauthpro1.mprt.eg.gov.bn` (10.112.12.13), `prtauthpro2.mprt.eg.gov.bn` (10.112.12.17),
+`prtauthpro3.mprt.eg.gov.bn` (10.240.64.16). Transport: **plain LDAP on 389** (`AD_TRANSPORT=plain`), the client's
+decision of 2026-11-26 (as for AIMS/TIMS). LDAPS on 636 remains a one-line `.env` switch once the MPRT root CA is
+supplied. Record and commands:
+[07-production-connectivity-check.md](../active-directory/07-production-connectivity-check.md).
 
 | Item | Status | Env | Evidence | Owner | Dependency | Last verified |
 |---|---|---|---|---|---|---|
-| AD DNS domain `MPRT.EG.GOV.BN`, NetBIOS `MPRT` | [ ] PENDING CLIENT | Production | Given in the client's initial information; not checked against the directory | AD Team | written confirmation | n/a |
-| The three FQDNs | [ ] PENDING CLIENT | Production | Expected names only | AD Team | confirm names and certificate SANs | n/a |
-| DNS resolution from the backend container | [ ] NOT TESTED | Production | Runbook step A | Infrastructure | server access (Delinea) | n/a |
-| LDAPS port confirmed (3269 Global Catalog, or 636) | [ ] PENDING CLIENT | Production | The firewall document lists 3268/3269; LDAPS operation is unconfirmed | AD Team | confirm per server | n/a |
-| Firewall backend to AD hosts and port | [ ] PENDING INFRASTRUCTURE | Production | Runbook step B | Infrastructure | rule requested and opened | n/a |
-| TLS chain verified against the system store | [ ] NOT TESTED | Production | Runbook step C | Infrastructure | reachability | n/a |
-| Certificate host name verified | [ ] NOT TESTED | Production | Runbook step C | Infrastructure | reachability | n/a |
-| CA file needed? (AIMS/TIMS reportedly needed none) | [ ] PENDING CLIENT | Production | Answered by step C; if needed the AD team supplies the CA PEM | AD Team | step C result | n/a |
-| Bind username format (`netbios` or `upn`) | [ ] PENDING CLIENT | Production | `AD_BIND_FORMAT` stays configurable | AD Team | test with the account below | n/a |
-| Dedicated AD test account received securely (plus a disabled and a locked one) | [ ] PENDING CLIENT | Production | none yet | AD Team | secure hand-over | n/a |
-| Real bind with valid credentials | [ ] NOT TESTED | Production | Runbook step D, once | Engineering | all rows above | n/a |
-| Real bind with invalid credentials (approved test account, once) | [ ] NOT TESTED | Production | Never repeat: AD locks accounts | Engineering + AD Team | approval | n/a |
+| AD DNS domain `MPRT.EG.GOV.BN`, NetBIOS `MPRT` | [x] VERIFIED | Production | A bind as `MPRT\<name>` succeeded | Engineering | none | 2026-12-01 |
+| The three FQDNs resolve from the backend container | [x] VERIFIED | Production | `ad-check.rb` step 1; `mprt.eg.gov.bn` resolves to all three | Engineering | none | 2026-11-26 |
+| Firewall backend to AD | [x] VERIFIED (389, 636) | Production | 389 and 636 open to all three; 3269 blocked (not needed) | Infrastructure | none | 2026-11-26 |
+| Transport | [x] DECIDED: plain LDAP, 389 | Production | Client decision; the password crosses the network unencrypted, and the app warns at boot | Client + Engineering | written confirmation (email) still advised | 2026-11-26 |
+| TLS chain / CA file | [ ] NOT NEEDED while `plain` | Production | 636 and 389+StartTLS both answered with a certificate from an internal MPRT CA not in the system store | AD Team | MPRT root CA, only to switch to LDAPS | 2026-11-26 |
+| Bind username format | [x] VERIFIED: `netbios` | Production | `LdapAuthenticator` returned `Success(:authenticated)` with the DoFi service account | Engineering | none | 2026-12-01 |
+| Real sign-in end to end | [x] VERIFIED (API) | Production | `POST /api/v1/auth/sign_in` 200, `ad.login` success (341 ms); a bogus `AD_HOST` gives `directory_unavailable`, so AD decides | Engineering | portal test by someone with frontend access | 2026-12-01 |
+| Real bind with invalid credentials (once) | [ ] NOT TESTED | Production | Never repeat: AD locks accounts | Engineering + AD Team | approval | n/a |
 | Real disabled/locked account handling | [ ] NOT TESTED | Production | Simulated only so far | AD Team | approved accounts | n/a |
 | Real multi-server failover | [ ] NOT TESTED | Production | Simulated only so far | Engineering + Infrastructure | approval | n/a |
 
@@ -122,10 +124,12 @@ only; the application rejects IPs as `AD_HOST` because the certificate name is v
 
 ### Go-live blockers
 
-1. Confirmed AD host names, port, bind format, and whether a CA file is needed (AD Team).
-2. Firewall from the backend server to the AD hosts (Infrastructure).
-3. Real DNS, TCP, TLS and bind checks passing from the backend container (runbook steps A to D).
-4. A dedicated AD test account, and the superadmin's real AD username (Client).
+1. ~~Confirmed AD host names, port, bind format~~ Done 2026-12-01 (plain LDAP on 389, `netbios`; no CA needed while
+   plain).
+2. ~~Firewall from the backend server to the AD hosts~~ Done (389 and 636 open).
+3. ~~Real DNS, TCP and bind checks from the backend container~~ Done 2026-12-01.
+4. The superadmin's real AD username (Client); the admin uses the DoFi service account until then. The client's
+   written confirmation of plain LDAP.
 5. The production database cleared of demo accounts, and a backup taken before the one-way migration.
 6. UAT sign-off and deployment approval (Client).
 7. The BruneiID IC-only mock closed on production (item 2 of the [security test follow-up](#security-test-follow-up-added-2026-11-19)).
@@ -168,12 +172,26 @@ has two parts: what happens during testing, and what must be finished **before r
 
 ### Now, during testing
 
-- [ ] Give `admin@dofi.gov.bn` its real Active Directory name. Staff have no DoFi password (the default `ChangeMe123!` hash is cleared by migration `BlankStaffEncryptedPasswords` on the first deploy of the AD change), so there is no password to change:
+- [x] Give `admin@dofi.gov.bn` an Active Directory name. **Done 2026-12-01, temporarily** as the DoFi service account
+  `mprt/ldap_mprt_dofi`, for testing.
+- [ ] Before go-live, move the admin to a person's own AD account (a shared admin cannot be traced in the audit log).
+  This also revokes the old sessions:
 
   ```bash
   cd /opt/dofi
   docker compose exec api bin/rails admin:assign_ad_username EMAIL=admin@dofi.gov.bn AD_USERNAME=mprt/<real ad name>
   ```
+
+- [x] Staff hold no password hash. **Found 2026-12-01:** `BlankStaffEncryptedPasswords` was recorded `up`, but both
+  staff rows still held a hash, for a reason not established. Sign-in was never affected (staff passwords are always
+  refused locally, and AD decides first). The hashes were cleared for those two confirmed rows. Check after any restore
+  or reseed (expect `0`):
+
+  ```bash
+  docker compose exec -e SENTRY_DSN= api bin/rails runner 'puts User.directory_managed.where.not(encrypted_password: "").count'
+  ```
+
+- [ ] Ask EGNC to rotate the service-account passwords (they were shared over chat). The app stores neither of them.
 
 - [ ] Frontend team: call the API at `http://10.252.8.12:3000`; one JWT-authenticated loader for Dictionary images (no bare `<img src>`); their nginx proxies `/api` and `/cable` with bodies of at least 12 MB. Brief: [`FE-DISCUSSION-FILE-DELIVERY.md`](../minio/FE-DISCUSSION-FILE-DELIVERY.md).
 - [ ] Human end-to-end test from the frontend: log in, upload a vessel image and a PDF, open both again. This is the first real proof of upload and the file relay against the real MinIO (tests used the disk service); in the browser's Network tab no request may go to `10.252.8.13`. Record the result in [`UPLOAD-REGRESSION-2026-10-27.md`](../minio/UPLOAD-REGRESSION-2026-10-27.md).
@@ -530,6 +548,13 @@ CI has already built the image; the server only pulls it. Run this in the Deline
   ```
 
 - [ ] Check the logs for 2 minutes: `docker compose logs --since 2m api jobs`.
+- [ ] If the release carries a **data** migration, check its effect with a query, not just `db:migrate:status`.
+  `up` only means the migration was recorded (see the staff-hash finding above).
+
+> **Lesson of 2026-11-26:** the first AD release was started with `pull` + `up -d` only. The old
+> `/opt/dofi/docker-compose.yml` had no `DEPLOY_ENV`, so `api` and `jobs` crash-looped until it was added by hand, and
+> the migration only ran after a manual `db:migrate`. The image's entrypoint does **not** migrate (its command carries
+> `-b`/`-p`, so the `rails server` check never matches). Do not skip the compose-file step or `db:prepare` above.
 - [ ] To run a specific build instead of the newest, set `IMAGE_TAG=<git sha>` in `/opt/dofi/.env` before `pull` (the same is how you roll back, section H).
 
 ## F. Verify the whole system
