@@ -37,7 +37,7 @@ so the database and MinIO (with `mc-init` done) must already be running. Check i
 
 ## Things to know
 
-- Ports 80 (backend nginx) and 9000 (storage) are open to the network, because browsers and servers reach them directly. Rails on the backend is published on `127.0.0.1:3000` only, so port 3000 stays closed. The database (5432) listens on the server's private IP only, and `pg_hba.conf` plus `ufw` (and the client's network firewall) allow only the backend server. Docker-published ports bypass `ufw`, which matters for MinIO but not for the native database.
+- Ports 80 (backend nginx) and 9000 (storage) are open to the network, because browsers and servers reach them directly. Rails on the backend is published on `127.0.0.1:3000` only, so port 3000 stays closed. The database (5432) listens on the server's private IP only, and `pg_hba.conf` plus `ufw` (and the client's network firewall) allow only the backend server and the DBeaver hosts (10.252.8.22, and 10.252.8.23 itself for an SSH tunnel; [database runbook](production/database/README.md) step 7). Docker-published ports bypass `ufw`, which matters for MinIO but not for the native database.
 - Nothing here is backed up. Minimum for the database: the nightly `pg_dump` cron job in [the database runbook](production/database/README.md#6-backups-minimum-before-go-live), copied off the server.
 - Without TLS, passwords and tokens cross the network in clear. Adding a domain and certificates is the first follow-up.
 
