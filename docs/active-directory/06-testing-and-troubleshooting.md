@@ -81,6 +81,34 @@ The seeded superadmin is `mprt/dof-001` (`admin@dofi.gov.bn`). The old `ChangeMe
 User Management → Add User, **no password**, username `mprt/<ad name>` (lowercase). Then they sign in with the AD
 password (production) or the environment's `AD_MOCK_PASSWORD` (local, staging).
 
+- **Role**: a staff role (DoFi Officer or a custom DoFi-platform role). Not Jetty Manager: Jetty Managers sign in
+  through BruneiID, never AD.
+- **Position** and **Unit** are required for officers; email may stay blank.
+- **Username must be saved lowercase.** It is stored exactly as sent, while sign-in lowercases what was typed and
+  looks it up by exact match, so a user saved as `MPRT/Azri.Nizam` can never sign in. Once saved correctly, the user
+  may type `azri.nizam`, `MPRT/Azri.Nizam` or `MPRT\Azri.Nizam`.
+
+**In mock mode (local, staging) the new user can sign in immediately**: the username just created, and the password
+is the value of `AD_MOCK_PASSWORD` in that environment's `.env` (on staging: `~/st_dofi_backend_staging/.env`). Any
+name works, as long as the user exists in DoFi. No `.env` or server change is needed, and no restart. The mock
+password is deliberately not written here: this repository is public and staging is reachable from the internet.
+
+The same through the API (what the UI calls):
+
+```bash
+API=http://46.202.163.155:3012/api/v1   # staging
+TOKEN=$(curl -s -X POST $API/auth/sign_in -H 'Content-Type: application/json' \
+  -d "{\"user\":{\"username\":\"mprt/dof-001\",\"password\":\"$MOCK_PASSWORD\"}}" | jq -r .data.access_token)
+
+# role_id: the DoFi Officer role's id (GET $API/admin/roles, or the role in the sign-in response's user)
+curl -s -X POST $API/admin/users -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"user":{"name":"Jane Officer","username":"mprt/jane.officer","role_id":"<role id>",
+       "position":"Officer","unit":"Headquarters","status":"active"}}'          # 201
+
+curl -s -X POST $API/auth/sign_in -H 'Content-Type: application/json' \
+  -d "{\"user\":{\"username\":\"mprt/jane.officer\",\"password\":\"$MOCK_PASSWORD\"}}"   # 200
+```
+
 ### Simulate "AD is down" for the frontend
 
 Sign in as any staff user with the password `simulate-ad-unavailable` (mock mode only). Expect HTTP 503 and the message

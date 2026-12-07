@@ -204,6 +204,34 @@ bin/rails <namespace>:<task>            # run a specific task, e.g. bin/rails so
 bin/rails generate task <namespace> <task1> <task2>   # scaffold a new rake task under lib/tasks
 ```
 
+### Fishing gear master data (CSV import)
+
+The fishing gear master list lives in [`db/data/fishing_gears.csv`](db/data/fishing_gears.csv). To add or change a gear, edit the CSV, merge it, deploy, and then run the import:
+
+```bash
+# Docker: preview first. Nothing is saved.
+docker compose exec -e DRY_RUN=1 api bin/rails fishing_gears:import
+# or pass DRY_RUN as a rake argument instead:
+docker compose exec api bin/rails fishing_gears:import DRY_RUN=1
+
+# Docker: run it for real
+docker compose exec api bin/rails fishing_gears:import
+
+# Option B (manual Rails)
+DRY_RUN=1 bin/rails fishing_gears:import
+bin/rails fishing_gears:import
+bin/rails fishing_gears:import FILE=path/to/other.csv   # read a different CSV
+```
+
+`-e DRY_RUN=1` must come before the service name. `docker compose exec api DRY_RUN=1 ...` fails, because Docker treats `DRY_RUN=1` as the program to run.
+
+How the import behaves:
+
+- A row matches an existing gear by name, ignoring case. Any other name creates a new gear.
+- Gears that are missing from the CSV are listed in the output and never deleted.
+- If any row has an error (an unreadable fee or size, a missing column, or a name that appears twice), nothing is saved and the output gives the CSV line of each error.
+- Running it again with the same CSV changes nothing.
+
 ### Console & misc generators
 
 ```bash

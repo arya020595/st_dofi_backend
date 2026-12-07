@@ -43,7 +43,9 @@ gem "discard", "~> 1.4"
 # File storage
 gem "aws-sdk-s3", require: false
 gem "cloudinary"
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.3", ">= 2.3.1"
+# image_processing 2 no longer pulls in its backend. Active Storage uses vips to analyze uploaded images.
+gem "ruby-vips"
 
 # Migration safety
 gem "strong_migrations"
@@ -57,6 +59,9 @@ gem "caxlsx"
 gem "caxlsx_rails"
 gem "prawn"
 gem "prawn-table"
+
+# CSV master-data import (fishing_gears:import). A bundled gem since Ruby 3.4, so it has to be listed.
+gem "csv"
 
 # HTTP client (BruneiID integration)
 gem "faraday"
