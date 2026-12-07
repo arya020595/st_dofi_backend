@@ -58,6 +58,9 @@ gem "caxlsx_rails"
 gem "prawn"
 gem "prawn-table"
 
+# CSV master-data import (fishing_gears:import). A bundled gem since Ruby 3.4, so it has to be listed.
+gem "csv"
+
 # HTTP client (BruneiID integration)
 gem "faraday"
 gem "jwt"

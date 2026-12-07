@@ -136,6 +136,7 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.2)
     crass (1.0.8)
+    csv (3.3.7)
     date (3.5.1)
     debug (1.11.1)
       irb (~> 1.10)
@@ -510,6 +511,7 @@ DEPENDENCIES
   caxlsx
   caxlsx_rails
   cloudinary
+  csv
   debug
   devise
   devise-jwt
