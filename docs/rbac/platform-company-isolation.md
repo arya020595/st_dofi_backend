@@ -216,6 +216,7 @@ class Role < ApplicationRecord
   belongs_to :company_profile, optional: true
   has_many :permission_roles, dependent: :destroy
   has_many :permissions, through: :permission_roles
+  before_destroy :ensure_no_active_users, prepend: true # 422 while a kept user still holds the role
   has_many :users, dependent: :nullify
 
   validates :name, presence: true, uniqueness: { scope: :company_profile_id }
@@ -348,11 +349,9 @@ module Users
   module RoleAssignmentValidation
     private
 
-    def role_assignable?(user, role_id, assignable_roles, require_role: false)
+    def role_assignable?(user, role_id, assignable_roles)
       if role_id.blank?
-        return true unless require_role
-
-        user.errors.add(:role_id, "can't be blank")
+        user.errors.add(:role_id, :blank) # a role is mandatory on every platform
         return false
       end
       return true if assignable_roles.exists?(id: role_id)
