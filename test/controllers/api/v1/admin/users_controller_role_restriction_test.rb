@@ -58,11 +58,43 @@ module Api
           assert_response :created
         end
 
-        test "create allows a nil role_id" do
-          post "/api/v1/admin/users", params: { user: { name: "No Role" } },
+        test "create rejects a missing role_id" do
+          assert_no_difference -> { User.count } do
+            post "/api/v1/admin/users", params: { user: { name: "No Role", username: "mprt/no.role" } },
+                                        headers: @admin_headers, as: :json
+          end
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Role can't be blank"
+        end
+
+        test "create rejects a blank role_id" do
+          post "/api/v1/admin/users", params: { user: { name: "No Role", username: "mprt/no.role", role_id: "" } },
                                       headers: @admin_headers, as: :json
 
-          assert_response :created
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Role can't be blank"
+        end
+
+        test "update rejects clearing the role" do
+          officer = create(:user, role: Role.find_by!(kind: Role::DOFI_OFFICER), position: "Officer", unit: "HQ")
+
+          patch "/api/v1/admin/users/#{officer.id}", params: { user: { role_id: "" } },
+                                                     headers: @admin_headers, as: :json
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Role can't be blank"
+          assert_equal Role.find_by!(kind: Role::DOFI_OFFICER).id, officer.reload.role_id
+        end
+
+        test "update without role_id leaves the role alone" do
+          officer = create(:user, role: Role.find_by!(kind: Role::DOFI_OFFICER), position: "Officer", unit: "HQ")
+
+          patch "/api/v1/admin/users/#{officer.id}", params: { user: { name: "Renamed Officer" } },
+                                                     headers: @admin_headers, as: :json
+
+          assert_response :ok
+          assert_equal "Renamed Officer", officer.reload.name
         end
       end
     end

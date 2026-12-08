@@ -128,15 +128,6 @@ module Api
 
           assert_equal [another_permission.code], codes
         end
-
-        test "destroy removes the role and nullifies user role references" do
-          user_with_role = create(:user, role: @target)
-
-          delete "/api/v1/admin/roles/#{@target.id}", headers: @admin_headers
-
-          assert_response :ok
-          assert_nil user_with_role.reload.role_id
-        end
       end
     end
   end
