@@ -20,6 +20,10 @@ class Role < ApplicationRecord
   belongs_to :company_profile, optional: true
   has_many :permission_roles, dependent: :destroy
   has_many :permissions, through: :permission_roles
+  # A role still assigned to an active (kept) user cannot be deleted: nullifying it would silently lock those users
+  # out. Reassign them first. Soft-deleted users don't block it; their reference is nullified as before.
+  # prepend: so the guard runs before every dependent: callback (permission_roles above, users below).
+  before_destroy :ensure_no_active_users, prepend: true
   has_many :users, dependent: :nullify
 
   validates :name, presence: true, uniqueness: { scope: :company_profile_id }
@@ -82,6 +86,14 @@ class Role < ApplicationRecord
   end
 
   def normalized_name = name.to_s.strip.downcase
+
+  def ensure_no_active_users
+    count = users.kept.count
+    return if count.zero?
+
+    errors.add(:base, "Role is still assigned to #{count} #{'user'.pluralize(count)}; reassign them before deleting it")
+    throw :abort
+  end
 end
 
 # == Schema Information
