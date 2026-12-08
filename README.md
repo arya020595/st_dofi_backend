@@ -295,6 +295,7 @@ docs/
 - [Locale (EN/MS) contract](docs/api/locale.md) — `Accept-Language` header contract, saving a preferred locale.
 - [Master data API](docs/api/master-data.md) — CRUD contract for reference/lookup resources (Port, Zone, Fishing Gear, Nationality, Position, Reason).
 - [Search, filter, sort & pagination contract](docs/api/search-filter-sort-pagination.md) — how the frontend should call list (`index`) endpoints (Ransack query params + Pagy pagination).
+- [Rate limiting](docs/api/rate-limiting.md) — who is limited and how much, and what a client should do with a `429`.
 - [Postman collection](postman/DoFi-Backend.postman_collection.json)
 
 ### [`docs/rocbn/`](docs/rocbn/) — ROCBN company registry lookup
