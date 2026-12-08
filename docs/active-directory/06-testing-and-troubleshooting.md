@@ -149,7 +149,7 @@ Create a class with `call(username:, password:)` returning `Success(:authenticat
 ```mermaid
 flowchart TD
     A["Sign-in failed"] --> B{"HTTP status?"}
-    B -- 429 --> T["Too many attempts from this IP.<br/>Wait one minute."]
+    B -- 429 --> T["Too many attempts for this username or from this IP.<br/>Wait one minute."]
     B -- 503 --> C{"Look at the log:<br/>event ad.directory_unavailable"}
     B -- 401 --> D{"Look at the log:<br/>event ad.login, field reason"}
 

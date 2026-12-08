@@ -19,7 +19,7 @@ The stored user is `username = "mprt/azri.nizam"`, role `DoFi Officer`, `status 
 ```mermaid
 flowchart TD
     S0["0. Boot: DirectoryConfig validated,<br/>strategy registered, placed first"] --> S1
-    S1["1. Rack::Attack counts the request<br/>(10 per minute per IP)"] --> S2
+    S1["1. Rack::Attack counts the request<br/>(per username and per IP)"] --> S2
     S2["2. Devise routes it to SessionsController#create"] --> S3
     S3["3. warden.authenticate! runs the strategies in order"] --> S4
     S4["4. ActiveDirectoryStrategy#authenticate!"] --> S5
@@ -60,8 +60,8 @@ end
 
 ### Step 1: throttling (`config/initializers/rack_attack.rb`)
 
-`POST /api/v1/auth/sign_in` is limited to 10 per minute per IP. Over the limit the request is answered with 429 before
-any of our code runs. (There is no per-username limit yet; see "known gaps" in the runbook.)
+`POST /api/v1/auth/sign_in` is limited to 10 per minute per username and 60 per minute per IP (many users share one address). Over the limit the request is answered with 429 before
+any of our code runs. 
 
 ### Steps 2 and 3: Devise and Warden (`app/controllers/api/v1/sessions_controller.rb`)
 

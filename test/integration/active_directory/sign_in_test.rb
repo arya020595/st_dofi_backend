@@ -138,7 +138,7 @@ module ActiveDirectory
       assert_equal 0, @directory.accepted
     end
 
-    test "sign-in attempts are throttled per IP (429) before they reach the directory" do
+    test "sign-in attempts for one account are throttled (429) before they reach the directory" do
       start_directory
       store = Rack::Attack.cache.store
       Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new

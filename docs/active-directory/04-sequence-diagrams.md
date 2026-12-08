@@ -26,7 +26,7 @@ sequenceDiagram
 
     Officer->>FE: types MPRT/Azri.Nizam + AD password
     FE->>Rack: POST /api/v1/auth/sign_in {user:{username,password}}
-    Rack->>Rack: throttle check (10/min/IP)
+    Rack->>Rack: throttle check (10/min/username, 60/min/IP)
     Rack->>Strategy: authenticate!
     Strategy->>Login: call(username, password)
     Login->>Login: DirectoryUsername to candidates ["mprt/azri.nizam","azri.nizam"]
