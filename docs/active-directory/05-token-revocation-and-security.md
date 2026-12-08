@@ -152,7 +152,7 @@ person is not told "your account is disabled", and nobody can probe which accoun
 | Sign in with an empty password | Rejected before any bind | None |
 | LDAP injection via the username | Allow-list regex; the bind name is built from the matched row | None known |
 | Man-in-the-middle on the AD link | LDAPS + `VERIFY_PEER` + host name check + system or explicit CA | Depends on the CA file being the right one |
-| Brute force / AD lockout of a victim | 10 sign-ins/min/IP | **No per-username throttle** (open item) |
+| Brute force / AD lockout of a victim | 10 sign-ins/min per username, 60/min per IP | 10/min can still reach an AD lockout threshold over time (limits not agreed with Security) |
 | Stolen token after the person is fired | Deactivation rotates `jti` at once; tokens also expire after 1 day | None for DoFi-side deactivation; an **AD-side** disable is only seen at the next sign-in |
 | Shared mock password leaks | Never committed; set per environment in `.env` | Anyone who knows it can sign in as any staff user in that environment (staging). Keep it out of chat and the repo. |
 | AD outage locks every officer out | No bypass by design; runbook has a controlled server procedure | Needs the client's decision if they want an in-app break-glass account |

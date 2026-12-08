@@ -114,7 +114,7 @@ flowchart TD
 | User inactive, suspended or discarded | 401 | The **same** generic message |
 | Two DoFi users match the typed name | 401 | The same generic message (logged as `ambiguous_username`) |
 | AD unreachable, certificate problem, timeout, bad server config | 503 | "Sign-in is temporarily unavailable. Please try again later." |
-| More than 10 sign-in attempts per minute from one IP | 429 | "Too many requests." (Rack::Attack) |
+| More than 10 sign-in attempts per minute for one username, or 60 from one IP | 429 | "Too many requests." (Rack::Attack) |
 
 The identical 401 for every refusal is deliberate: the response must not reveal whether an account exists or why it
 was refused (account enumeration). The real reason is only in the server log.
@@ -142,6 +142,6 @@ These came from the client and the security review. Tests pin each of them.
 | Creating DoFi users or roles from AD | AD is only a password checker; DoFi owns authorization |
 | AD group gating (e.g. "only members of group X") | Not requested; open question with the client |
 | MFA / single sign-on | Not requested |
-| Per-username login throttle | Needs limits from Security; today only the existing per-IP limit exists |
+| Account lockout limits agreed with Security | Per-username (10/min) and per-IP (60/min) throttles exist; the values are ours, not Security's |
 | In-app break-glass account | Needs Security approval and its own design; must never reuse mock |
 | Frontend changes | The frontend repo is separate; the required behaviour is documented in the runbook |

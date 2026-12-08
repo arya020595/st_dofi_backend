@@ -35,7 +35,7 @@ The code follows the repository's thin-layer rules ([`CLAUDE.md`](../../CLAUDE.m
 ```mermaid
 flowchart TB
     subgraph L1["HTTP / framework layer"]
-        RA["Rack::Attack<br/>10 sign-ins / min / IP"]
+        RA["Rack::Attack<br/>sign-ins / min: 10 per username, 60 per IP"]
         SC["Api::V1::SessionsController#create"]
         DW["Devise + Warden"]
     end
