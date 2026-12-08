@@ -136,6 +136,8 @@ What the file does, so you can change it safely:
 - `Host $http_host`, not `$host`: `$host` drops the port ([the same pitfall as for MinIO](../../../docs/minio/MINIO-PUBLIC-PROXY-SETUP.md)).
 - `X-Forwarded-For $remote_addr` **overwrites** the header instead of appending. Rack::Attack throttles per IP and treats private
   ranges as trusted proxies, so a client-supplied `X-Forwarded-For` would otherwise let anyone dodge the limits.
+- `set_real_ip_from 10.246.8.12` + `real_ip_header X-Forwarded-For`: browsers reach us through the Frontend's nginx, so without
+  these `$remote_addr` is the Frontend server for every user. Only that server's header is trusted.
 - `client_max_body_size 12m`: the app rejects files over 10 MB; nginx's own default of 1 MB would reject them first.
 - CORS headers are **not** set here. Rails sets them; adding them in nginx too produces duplicate headers that browsers refuse.
 
@@ -216,7 +218,7 @@ docker compose run --rm api bin/rails console        # console, production data:
 | WebSocket closes at once, log says `Request origin not allowed` | Origin missing in `CABLE_ALLOWED_ORIGINS`. |
 | `413 Request Entity Too Large` | Two different nginx can answer it. **This server's** nginx: upload over 12 MB (the app limits are 2 to 10 MB; raise `client_max_body_size` only together with the model limit). **The Frontend's** nginx (`10.246.8.12:4100`, browsers call `/api` there): its default is 1 MB, so a normal phone photo fails while the same request straight to `http://10.252.8.12:3000` reaches Rails. Tell them apart with a body that needs no login: `head -c 3M /dev/zero > /tmp/f3.bin`, then `curl -s -o /dev/null -w '%{http_code}\n' -X POST -F 'images[front]=@/tmp/f3.bin' <base>/api/v1/fisherman/company_profiles/x/vessels/x/images`. `413` on `:4100` and `401` on `:3000` means the Frontend's `/api` proxy needs `client_max_body_size 12m;` (its repo, not this one). |
 | nginx shows its welcome page | The `default` site is still enabled; step 5. |
-| `429 Too Many Requests` for everyone at once | All requests look like one IP. Check `proxy_set_header X-Forwarded-For $remote_addr;` is in both locations and nginx was reloaded. |
+| `429 Too Many Requests` for everyone at once | Many users share one rate-limit key. Check which address the requests arrive from: `sudo tail -n 200 /var/log/nginx/access.log \| awk '{print $1}' \| sort \| uniq -c`. `10.246.8.12` only: the `real_ip` lines are missing (section 5). One other address only: the users share a network address (NAT or VPN), as in production on 2026-12-08; the limits in `config/initializers/rack_attack.rb` have to cover all of them together. |
 | Cannot reach `<BACKEND_IP>:3000` from the frontend, `curl 127.0.0.1` works | Check on this host with `sudo tcpdump -ni any 'tcp port 3000 and host 10.246.8.12' -c 5` while the frontend runs `curl`. A SYN followed by `ICMP ... admin prohibited` sent by this host: `firewalld` (step 6). No SYN at all: the client's network firewall (checklist section A). |
 | `docker compose pull`: `unauthorized` | The GitHub token from step 2 expired or was revoked. Repeat step 2 with a new `read:packages` token. |
 | Login redirects or loops to HTTPS | `FORCE_SSL` must be `false` while there is no certificate. |

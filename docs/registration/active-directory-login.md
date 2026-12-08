@@ -323,7 +323,7 @@ here, and it must not reuse `AD_MODE=mock`.
 
 ## Known gaps
 
-- There is no per-username login throttle, so someone can lock an AD account by repeatedly submitting wrong passwords.
+- Sign-in is throttled to 10 per minute per username. That slows, but does not prevent, someone locking an AD account by repeatedly submitting wrong passwords.
   The existing 10 per minute per IP limit applies. Add one once Security has set the limits.
 - Timing differs slightly between staff (an AD round trip) and unknown users. Status and body are identical.
 - Open with the client: MFA, seamless SSO, AD group gating, how fast a disabled AD user must lose access in AD itself (DoFi
