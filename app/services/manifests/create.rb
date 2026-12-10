@@ -21,17 +21,20 @@ module Manifests
       manifest = build_manifest(attributes, company_profile, actor)
       return Failure(manifest) unless vessel_valid?(manifest) && captain_valid?(manifest, attributes[:captain_crew_id])
 
-      ActiveRecord::Base.transaction do
-        manifest.save!
-        set_support_vessels!(manifest, attributes, company_profile)
-        SetCrew.call(manifest, crew_ids: attributes[:crew_ids], ad_hoc_crew: attributes[:ad_hoc_crew])
-      end
+      ActiveRecord::Base.transaction { persist!(manifest, attributes, company_profile) }
       Success(manifest)
     rescue ActiveRecord::RecordInvalid
       Failure(manifest)
     end
 
     private
+
+    def persist!(manifest, attributes, company_profile)
+      manifest.save!
+      set_support_vessels!(manifest, attributes, company_profile)
+      SetCrew.call(manifest, crew_ids: attributes[:crew_ids], ad_hoc_crew: attributes[:ad_hoc_crew],
+                             registered_crew: attributes[:registered_crew])
+    end
 
     def build_manifest(attributes, company_profile, actor)
       Manifest.new(sanitized_attributes(attributes).merge(
@@ -60,9 +63,8 @@ module Manifests
     end
 
     def sanitized_attributes(attributes)
-      attributes.except(:crew_ids, :ad_hoc_crew, :companies_vessel_id, :captain_crew_id, :support_vessel_id,
-                        :support_vessel_ids, :has_support_vessel,
-                        :fisherman_category)
+      attributes.except(:crew_ids, :ad_hoc_crew, :registered_crew, :companies_vessel_id, :captain_crew_id,
+                        :support_vessel_id, :support_vessel_ids, :has_support_vessel, :fisherman_category)
     end
 
     def find_captain(company_profile, captain_crew_id)

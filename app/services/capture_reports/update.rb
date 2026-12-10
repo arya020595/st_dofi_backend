@@ -5,6 +5,7 @@ module CaptureReports
     def self.call(...) = new.call(...)
 
     def call(report, attributes)
+      attributes = Photos.upload(attributes)
       report.manifest.with_lock do
         report.reload
         unless report.editable?

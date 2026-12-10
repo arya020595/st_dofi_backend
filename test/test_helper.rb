@@ -21,6 +21,7 @@ require_relative "support/directory_test_support"
 require_relative "support/directory_accounts_support"
 require_relative "support/active_directory_e2e_support"
 require_relative "support/rocbn_test_support"
+require_relative "support/image_fixtures"
 
 # Rails' Ruby schema dump does not retain PostgreSQL functions/triggers. Install the two
 # database-backed number generators after a fresh test schema load, before parallel workers fork.
@@ -29,6 +30,7 @@ PostgreSqlNumberTriggers.install!
 module ActiveSupport
   class TestCase
     include FactoryBot::Syntax::Methods
+    include ImageFixtures
 
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)

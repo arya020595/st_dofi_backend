@@ -50,7 +50,7 @@ module Api
             # Every field here is optional on the model (offline-first: the client may create a bare
             # shell record before zone/location is known, then fill it via update or nested resources),
             # so unlike params.expect, an absent/empty capture_report hash must not raise.
-            params.fetch(:capture_report, {}).permit(:zone_id, :zone_area, :longitude, :latitude)
+            params.fetch(:capture_report, {}).permit(:zone_id, :zone_area, :longitude, :latitude, :photo)
           end
         end
       end

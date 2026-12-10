@@ -19,12 +19,82 @@ module Manifests
     test "supports ad hoc crew with no companies_crew record" do
       manifest = create(:manifest)
 
-      SetCrew.call(manifest, ad_hoc_crew: [{ crew_name: "Guest Crew", nationality: "Malaysian" }])
+      SetCrew.call(manifest, ad_hoc_crew: [{ crew_name: "Guest Crew", ic_number: "01-999999",
+                                             nationality: "Malaysian" }])
 
       snapshot = manifest.crew_manifests.sole
 
       assert_equal "Guest Crew", snapshot.crew_name
+      assert_equal "employment", snapshot.employment_type
       assert_nil snapshot.companies_crew_id
+    end
+
+    test "supports an ad hoc PVV crew identified by passport instead of IC" do
+      manifest = create(:manifest)
+
+      visitor = { crew_name: "Visitor", employment_type: "pvv", passport_number: "A1234567",
+                  passport_expiry_date: 1.year.from_now.to_date }
+
+      SetCrew.call(manifest, ad_hoc_crew: [visitor])
+
+      snapshot = manifest.crew_manifests.sole
+
+      assert_predicate snapshot, :pvv?
+      assert_nil snapshot.ic_number
+      assert_equal "A1234567", snapshot.passport_number
+    end
+
+    test "crew_ids snapshots default to the employment type" do
+      manifest = create(:manifest)
+      crew = create(:companies_crew, :approved, company_profile: manifest.company_profile)
+
+      SetCrew.call(manifest, crew_ids: [crew.id])
+
+      assert_equal "employment", manifest.crew_manifests.sole.employment_type
+    end
+
+    test "registered_crew takes the employment type and passport details per crew from the request" do
+      manifest = create(:manifest)
+      employed = create(:companies_crew, :approved, company_profile: manifest.company_profile)
+      visitor = create(:companies_crew, :approved, company_profile: manifest.company_profile, passport_number: nil)
+      expiry = 2.years.from_now.to_date
+
+      SetCrew.call(manifest, registered_crew: [
+                     { companies_crew_id: employed.id, employment_type: "employment" },
+                     { "companies_crew_id" => visitor.id, "employment_type" => "pvv",
+                       "passport_number" => "P7654321", "passport_expiry_date" => expiry.to_s }
+                   ])
+
+      by_crew = manifest.crew_manifests.index_by(&:companies_crew_id)
+
+      visitor_row = by_crew.fetch(visitor.id)
+
+      assert_equal "employment", by_crew.fetch(employed.id).employment_type
+      assert_equal ["pvv", "P7654321", expiry],
+                   visitor_row.attributes.values_at("employment_type", "passport_number", "passport_expiry_date")
+    end
+
+    test "registered_crew never lets the request override identity data from the master record" do
+      manifest = create(:manifest)
+      crew = create(:companies_crew, :approved, company_profile: manifest.company_profile, crew_name: "Ali",
+                                                ic_number: "01-123456")
+
+      SetCrew.call(manifest, registered_crew: [{ companies_crew_id: crew.id, crew_name: "Hacker",
+                                                 ic_number: "00-000000" }])
+
+      snapshot = manifest.crew_manifests.sole
+
+      assert_equal "Ali", snapshot.crew_name
+      assert_equal "01-123456", snapshot.ic_number
+    end
+
+    test "registered PVV crew without a passport expiry is rejected" do
+      manifest = create(:manifest)
+      crew = create(:companies_crew, :approved, company_profile: manifest.company_profile, passport_number: "P111")
+
+      assert_raises(ActiveRecord::RecordInvalid) do
+        SetCrew.call(manifest, registered_crew: [{ companies_crew_id: crew.id, employment_type: "pvv" }])
+      end
     end
 
     test "replace-all: a second call replaces the previous crew list rather than appending" do
@@ -48,6 +118,7 @@ module Manifests
       snapshot = manifest.crew_manifests.create!(
         companies_crew: crew,
         crew_name: crew.crew_name,
+        ic_number: crew.ic_number,
         position: "#<Position:0x123>"
       )
 

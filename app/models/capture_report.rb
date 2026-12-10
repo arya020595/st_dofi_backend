@@ -2,6 +2,9 @@ class CaptureReport < ApplicationRecord
   include AASM
   include HasManifestHistory
 
+  ALLOWED_PHOTO_TYPES = %w[image/jpeg image/png image/webp].freeze
+  MAX_PHOTO_SIZE = 5.megabytes
+
   belongs_to :manifest
   belongs_to :zone, optional: true
   belongs_to :reviewed_by, class_name: "User", optional: true
@@ -9,9 +12,16 @@ class CaptureReport < ApplicationRecord
   has_many :fish_capture_details, dependent: :destroy
   has_many :fishing_gear_details, dependent: :destroy
 
+  # Photo of the catch (camera or gallery), sent with the report's own create/update.
+  has_one_attached :photo
+
   before_validation :assign_number_without_database_trigger, on: :create
   validate :manifest_not_skipped, on: :create
+  validate :photo_type_and_size, if: -> { photo.attached? }
 
+  # preload, not with_attached_photo: that one uses `includes`, which turns into a JOIN as soon as a policy scope
+  # joins manifests, and the join through variant records fails against the uuid record_id column.
+  scope :with_photo, -> { preload(photo_attachment: :blob) }
   scope :unverified, -> { where.not(capture_report_status: "verified") }
 
   def self.ransackable_attributes(_auth_object = nil)
@@ -49,6 +59,11 @@ class CaptureReport < ApplicationRecord
   end
 
   private
+
+  def photo_type_and_size
+    errors.add(:photo, "must be a JPEG, PNG, or WebP image") unless ALLOWED_PHOTO_TYPES.include?(photo.content_type)
+    errors.add(:photo, "must be smaller than 5 MB") if photo.byte_size > MAX_PHOTO_SIZE
+  end
 
   def manifest_not_skipped
     errors.add(:base, "Capture report was skipped for this manifest") if manifest&.capture_report_skipped?
