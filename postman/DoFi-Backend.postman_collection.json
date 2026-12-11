@@ -174,6 +174,11 @@
       "type": "string"
     },
     {
+      "key": "manifest_capture_report_photo_url",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "manifest_commercial_company_profile_id",
       "value": "",
       "type": "string"
@@ -9925,6 +9930,132 @@
           ]
         },
         {
+          "name": "Update Manifest Crew (Employment + PVV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const crewRows = pm.response.json().data.crew_manifests || [];",
+                  "pm.test('two crew rows saved', () => pm.expect(crewRows).to.have.lengthOf(2));",
+                  "pm.test('one employment and one pvv', () => pm.expect(crewRows.map(row => row.employment_type).sort()).to.eql(['employment', 'pvv']));",
+                  "pm.test('pvv row carries passport expiry', () => pm.expect(crewRows.find(row => row.employment_type === 'pvv').passport_expiry_date).to.eql('2030-12-31'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Replaces the manifest's whole crew list (replace-all-on-save). Each crew row has an `employment_type`:\n\n- `employment` (default): requires `ic_number`.\n- `pvv` (Professional Visit Visa): requires `passport_number` and a `passport_expiry_date` in the future; `ic_number` is not needed.\n\nThis demo uses `ad_hoc_crew` (free-typed rows) so it has no roster dependency. Crew picked from the company roster go in `registered_crew: [{ companies_crew_id, employment_type, passport_number, passport_expiry_date }]` instead; name, IC, date of birth, nationality and position are then copied from the approved record and cannot be overridden. `crew_ids: [uuid]` still works and means `employment`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifest\": {\n    \"ad_hoc_crew\": [\n      {\n        \"crew_name\": \"Ahmad Local\",\n        \"employment_type\": \"employment\",\n        \"ic_number\": \"900101-01-1234\",\n        \"position\": \"Deckhand\",\n        \"nationality\": \"Brunei\",\n        \"date_of_birth\": \"1990-01-01\"\n      },\n      {\n        \"crew_name\": \"Guest Visitor\",\n        \"employment_type\": \"pvv\",\n        \"passport_number\": \"B7654321\",\n        \"passport_expiry_date\": \"2030-12-31\",\n        \"position\": \"Deckhand\",\n        \"nationality\": \"Indonesia\",\n        \"date_of_birth\": \"1992-05-20\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Manifest Crew - PVV without Passport (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const crewErrors = pm.response.json().errors;",
+                  "pm.test('errors name the crew member and the passport', () => pm.expect(crewErrors.join(' ')).to.include('Guest Visitor').and.to.include('Passport number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "A `pvv` row with no passport number and no expiry is rejected. The 422 `errors` carry the crew member's name, e.g. `Guest Visitor: Passport number can't be blank`. The same request with a past `passport_expiry_date` fails with `Passport expiry date must be greater than ...`. A failed save leaves the previous crew list untouched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifest\": {\n    \"ad_hoc_crew\": [\n      {\n        \"crew_name\": \"Guest Visitor\",\n        \"employment_type\": \"pvv\",\n        \"position\": \"Deckhand\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "List Ports (Fisherman)",
           "request": {
             "method": "GET",
@@ -10668,6 +10799,168 @@
               }
             }
           ]
+        },
+        {
+          "name": "Update Capture Report - Attach Photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const photo = pm.response.json().data.photo;",
+                  "pm.test('photo is returned with url, filename, content_type and byte_size', () => {",
+                  "  pm.expect(photo).to.be.an('object');",
+                  "  pm.expect(photo).to.have.all.keys('url', 'filename', 'content_type', 'byte_size');",
+                  "  pm.expect(photo.content_type).to.eql('image/png');",
+                  "});",
+                  "if (photo) { pm.collectionVariables.set('manifest_capture_report_photo_url', photo.url); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}/capture_reports/{{manifest_capture_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}",
+                "capture_reports",
+                "{{manifest_capture_report_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Attaches (or replaces) the report's photo. The photo travels with the report's own create/update as `multipart/form-data`, so the Save button stays one call; `POST .../capture_reports` accepts `capture_report[photo]` the same way.\n\n- One photo per report; a new one replaces the old one.\n- JPEG, PNG or WebP only, max 5 MB. The type is detected from the file bytes, not the client header. HEIC is not accepted, so the frontend should convert/downscale before upload (nginx body limit is 12 MB).\n- A verified report cannot be changed.\n\nEvery capture report response has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. This request's test script saves `url` to `manifest_capture_report_photo_url` for the next request. Do not set a `Content-Type` header by hand; Postman fills in the multipart boundary.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "capture_report[photo]",
+                  "type": "file",
+                  "src": "postman/fixtures/sample-vessel.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Capture Report Photo (attachment relay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('served as an image', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\//));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}{{manifest_capture_report_photo_url}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Fetches the image behind `data.photo.url`. The URL is an authorized relay path, not a public storage link: it needs the `Authorization: Bearer` header, so a browser `<img src>` will not work. The frontend should fetch it with the header and show the result as a blob object URL. A fisherman needs `capture_reports.view` for their own company; a DoFi officer needs `capture_report_verifications.view`. Run \"Update Capture Report - Attach Photo\" first."
+          }
+        },
+        {
+          "name": "Update Capture Report - Attach Non-Image (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('photo error is reported', () => pm.expect(pm.response.json().errors.join(' ')).to.include('Photo must be a JPEG, PNG, or WebP image'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}/capture_reports/{{manifest_capture_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}",
+                "capture_reports",
+                "{{manifest_capture_report_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "A file that is not a JPEG/PNG/WebP (here a PDF) is rejected, whatever its name or declared type. A file over 5 MB fails with `Photo must be smaller than 5 MB`. The report keeps its previous photo.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "capture_report[photo]",
+                  "type": "file",
+                  "src": "postman/fixtures/sample-document.pdf"
+                }
+              ]
+            }
+          }
         },
         {
           "name": "Create Fishing Gear Detail",
