@@ -46,10 +46,6 @@ en:
         normalized_ic_number: "IC number"
     errors:
       models:
-        crew_manifest:
-          attributes:
-            passport_expiry_date:
-              greater_than: "must be in the future"
         user:
           attributes:
             normalized_ic_number:

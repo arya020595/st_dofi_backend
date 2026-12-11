@@ -18,28 +18,19 @@ class CrewManifestTest < ActiveSupport::TestCase
   end
 
   test "employment does not require passport details" do
-    assert_predicate build(:crew_manifest, passport_number: nil, passport_expiry_date: nil), :valid?
+    assert_predicate build(:crew_manifest, passport_number: nil, visa_expiry_date: nil), :valid?
   end
 
   test "pvv does not require an IC number" do
     assert_predicate build(:crew_manifest, :pvv, ic_number: nil), :valid?
   end
 
-  test "pvv requires a passport number and a passport expiry date" do
-    crew = build(:crew_manifest, :pvv, passport_number: nil, passport_expiry_date: nil)
+  test "pvv requires a passport number and a visa expiry date" do
+    crew = build(:crew_manifest, :pvv, passport_number: nil, visa_expiry_date: nil)
 
     assert_not crew.valid?
     assert_includes crew.errors[:passport_number], "can't be blank"
-    assert_includes crew.errors[:passport_expiry_date], "can't be blank"
-  end
-
-  test "pvv rejects a passport that is already expired or expires today" do
-    [Date.current - 1.day, Date.current].each do |date|
-      crew = build(:crew_manifest, :pvv, passport_expiry_date: date)
-
-      assert_not crew.valid?
-      assert_includes crew.errors[:passport_expiry_date], "must be in the future"
-    end
+    assert_includes crew.errors[:visa_expiry_date], "can't be blank"
   end
 
   test "rejects an unknown employment type" do
@@ -55,19 +46,19 @@ end
 # Table name: crew_manifests
 # Database name: primary
 #
-#  id                   :uuid             not null, primary key
-#  crew_name            :string
-#  date_of_birth        :date
-#  employment_type      :string           default("employment"), not null
-#  ic_number            :string
-#  nationality          :string
-#  passport_expiry_date :date
-#  passport_number      :string
-#  position             :string
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  companies_crew_id    :uuid
-#  manifest_id          :uuid             not null
+#  id                :uuid             not null, primary key
+#  crew_name         :string
+#  date_of_birth     :date
+#  employment_type   :string           default("employment"), not null
+#  ic_number         :string
+#  nationality       :string
+#  passport_number   :string
+#  position          :string
+#  visa_expiry_date  :date
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  companies_crew_id :uuid
+#  manifest_id       :uuid             not null
 #
 # Indexes
 #

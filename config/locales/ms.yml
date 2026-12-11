@@ -17,10 +17,6 @@ ms:
         normalized_ic_number: "Nombor IC"
     errors:
       models:
-        crew_manifest:
-          attributes:
-            passport_expiry_date:
-              greater_than: "mesti pada masa hadapan"
         user:
           attributes:
             normalized_ic_number:

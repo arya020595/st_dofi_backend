@@ -9,7 +9,7 @@ FactoryBot.define do
       employment_type { "pvv" }
       ic_number { nil }
       sequence(:passport_number) { |n| "P#{format('%07d', n)}" }
-      passport_expiry_date { 1.year.from_now.to_date }
+      visa_expiry_date { 1.year.from_now.to_date }
     end
   end
 end
@@ -19,19 +19,19 @@ end
 # Table name: crew_manifests
 # Database name: primary
 #
-#  id                   :uuid             not null, primary key
-#  crew_name            :string
-#  date_of_birth        :date
-#  employment_type      :string           default("employment"), not null
-#  ic_number            :string
-#  nationality          :string
-#  passport_expiry_date :date
-#  passport_number      :string
-#  position             :string
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  companies_crew_id    :uuid
-#  manifest_id          :uuid             not null
+#  id                :uuid             not null, primary key
+#  crew_name         :string
+#  date_of_birth     :date
+#  employment_type   :string           default("employment"), not null
+#  ic_number         :string
+#  nationality       :string
+#  passport_number   :string
+#  position          :string
+#  visa_expiry_date  :date
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  companies_crew_id :uuid
+#  manifest_id       :uuid             not null
 #
 # Indexes
 #

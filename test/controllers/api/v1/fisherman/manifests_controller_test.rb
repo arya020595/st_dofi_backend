@@ -146,29 +146,26 @@ module Api
                        data.values_at("captain_crew_id", "captain_name", "captain_ic_number")
         end
 
-        test "update stores per-crew employment type and passport details and returns them" do
+        test "update copies crew details from profiling using crew ids" do
           manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
           employed = create(:companies_crew, :approved, company_profile: @company_profile)
-          visitor = create(:companies_crew, :approved, company_profile: @company_profile)
           expiry = 1.year.from_now.to_date
-          registered = [{ companies_crew_id: employed.id, employment_type: "employment" },
-                        { companies_crew_id: visitor.id, employment_type: "pvv", passport_number: "P7654321",
-                          passport_expiry_date: expiry }]
-
-          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
-                                                              params: { manifest: { registered_crew: registered } }
+          visitor = create(:companies_crew, :approved, company_profile: @company_profile, employment_type: "pvv",
+                                                       passport_number: "P7654321", visa_expiry_date: expiry)
+          params = { manifest: { crew_ids: [employed.id, visitor.id] } }
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json, params: params
 
           assert_response :ok
           pvv = response.parsed_body.dig("data", "crew_manifests").find { |c| c["companies_crew_id"] == visitor.id }
 
           assert_equal ["pvv", "P7654321", expiry.to_s],
-                       pvv.values_at("employment_type", "passport_number", "passport_expiry_date")
+                       pvv.values_at("employment_type", "passport_number", "visa_expiry_date")
         end
 
         test "update returns an ad hoc PVV crew without an IC number" do
           manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
           guest = { crew_name: "Guest", employment_type: "pvv", passport_number: "G111",
-                    passport_expiry_date: 1.year.from_now.to_date }
+                    visa_expiry_date: 1.year.from_now.to_date }
 
           patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
                                                               params: { manifest: { ad_hoc_crew: [guest] } }

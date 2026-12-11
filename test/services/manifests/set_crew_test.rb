@@ -33,7 +33,7 @@ module Manifests
       manifest = create(:manifest)
 
       visitor = { crew_name: "Visitor", employment_type: "pvv", passport_number: "A1234567",
-                  passport_expiry_date: 1.year.from_now.to_date }
+                  visa_expiry_date: 1.year.from_now.to_date }
 
       SetCrew.call(manifest, ad_hoc_crew: [visitor])
 
@@ -53,16 +53,16 @@ module Manifests
       assert_equal "employment", manifest.crew_manifests.sole.employment_type
     end
 
-    test "registered_crew takes the employment type and passport details per crew from the request" do
+    test "registered_crew copies employment type and passport details from the master record" do
       manifest = create(:manifest)
       employed = create(:companies_crew, :approved, company_profile: manifest.company_profile)
-      visitor = create(:companies_crew, :approved, company_profile: manifest.company_profile, passport_number: nil)
       expiry = 2.years.from_now.to_date
+      visitor = create(:companies_crew, :approved, company_profile: manifest.company_profile, employment_type: "pvv",
+                                                   passport_number: "P7654321", visa_expiry_date: expiry)
 
       SetCrew.call(manifest, registered_crew: [
-                     { companies_crew_id: employed.id, employment_type: "employment" },
-                     { "companies_crew_id" => visitor.id, "employment_type" => "pvv",
-                       "passport_number" => "P7654321", "passport_expiry_date" => expiry.to_s }
+                     { companies_crew_id: employed.id },
+                     { "companies_crew_id" => visitor.id }
                    ])
 
       by_crew = manifest.crew_manifests.index_by(&:companies_crew_id)
@@ -71,7 +71,7 @@ module Manifests
 
       assert_equal "employment", by_crew.fetch(employed.id).employment_type
       assert_equal ["pvv", "P7654321", expiry],
-                   visitor_row.attributes.values_at("employment_type", "passport_number", "passport_expiry_date")
+                   visitor_row.attributes.values_at("employment_type", "passport_number", "visa_expiry_date")
     end
 
     test "registered_crew never lets the request override identity data from the master record" do
@@ -88,13 +88,13 @@ module Manifests
       assert_equal "01-123456", snapshot.ic_number
     end
 
-    test "registered PVV crew without a passport expiry is rejected" do
+    test "registered crew does not accept a PVV override" do
       manifest = create(:manifest)
       crew = create(:companies_crew, :approved, company_profile: manifest.company_profile, passport_number: "P111")
 
-      assert_raises(ActiveRecord::RecordInvalid) do
-        SetCrew.call(manifest, registered_crew: [{ companies_crew_id: crew.id, employment_type: "pvv" }])
-      end
+      SetCrew.call(manifest, registered_crew: [{ companies_crew_id: crew.id, employment_type: "pvv" }])
+
+      assert_equal "employment", manifest.crew_manifests.sole.employment_type
     end
 
     test "replace-all: a second call replaces the previous crew list rather than appending" do
