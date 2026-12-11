@@ -1621,6 +1621,168 @@
       "description": "Read-only catalog of permission codes that can be assigned to roles. Used to populate `permission_codes` when creating/updating a role in the Roles folder below. Available to any authenticated user — there's no separate `permissions.view` permission."
     },
     {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "The signed-in user's notification history, newest first (paginated, Ransack-searchable, e.g. `q[read_at_null]=true` for unread only). `meta.unread_count` is the user's total unread count, independent of page/filter — this drives the badge."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('meta.unread_count is a number', () => pm.expect(pm.response.json().meta.unread_count).to.be.a('number'));",
+                  "const firstNotification = (pm.response.json().data || [])[0];",
+                  "if (firstNotification) pm.environment.set('notification_id', firstNotification.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/{{notification_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "{{notification_id}}",
+                "read"
+              ]
+            },
+            "description": "Marks only this one notification as read (idempotent) and returns it with the remaining `meta.unread_count`. Set `notification_id` in the environment from **List Notifications**. 404 if it belongs to another user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('read_at is set', () => pm.expect(pm.response.json().data.read_at).to.not.be.null);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read_all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read_all"
+              ]
+            },
+            "description": "Marks every unread notification of the signed-in user as read (already-read rows keep their original `read_at`). The frontend calls this when the user clicks any notification, so the counter becomes 0. Returns `meta.unread_count` (always 0)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('unread_count is 0', () => pm.expect(pm.response.json().meta.unread_count).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Mark All Notifications Read - No Token (401)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read_all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read_all"
+              ]
+            },
+            "description": "Calls `read_all` without a token to confirm the endpoint requires authentication.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "description": "In-app notification inbox for the signed-in user (shared by officers and fishermen). Counter = `meta.unread_count`."
+    },
+    {
       "name": "Roles",
       "item": [
         {
