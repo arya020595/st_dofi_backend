@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_28_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -106,6 +106,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_28_100000) do
     t.uuid "position_id"
     t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
+    t.string "employment_type", default: "employment", null: false
+    t.date "visa_expiry_date"
     t.index ["approval_status"], name: "index_companies_crews_on_approval_status"
     t.index ["approved_by_id"], name: "index_companies_crews_on_approved_by_id"
     t.index ["company_profile_id"], name: "index_companies_crews_on_company_profile_id"
@@ -260,6 +262,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_28_100000) do
     t.string "passport_number"
     t.string "position"
     t.datetime "updated_at", null: false
+    t.string "employment_type", default: "employment", null: false
+    t.date "visa_expiry_date"
     t.index ["companies_crew_id"], name: "index_crew_manifests_on_companies_crew_id"
     t.index ["manifest_id"], name: "index_crew_manifests_on_manifest_id"
   end

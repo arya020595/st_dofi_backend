@@ -36,7 +36,7 @@ module Api
         blob = ActiveStorage::Blob.find_signed!(params.expect(:signed_id))
         attachment = attachment_for(blob)
 
-        authorize attachment.record, :show?, policy_class: POLICY_CLASS_BY_RECORD_TYPE[attachment.record_type]
+        authorize attachment.record, :show?, policy_class: policy_class_for(attachment)
 
         # After authorize on purpose: a revisit gets a bodyless 304, but only if it is still allowed to see the file.
         return unless stale?(etag: blob.checksum)
@@ -52,6 +52,18 @@ module Api
       def render_storage_unavailable(exception)
         Rails.error.report(exception, handled: true)
         render_error(I18n.t("errors.storage_unavailable"), :service_unavailable)
+      end
+
+      # A capture report is read through two resources: a fisherman through capture_reports.* (own company only),
+      # a DoFi officer through capture_report_verifications.* (the same resource its admin endpoints use). The
+      # relay has no audience in its route, so the platform picks the policy here, the way the admin and
+      # fisherman controllers each pick theirs.
+      def policy_class_for(attachment)
+        if attachment.record_type == "CaptureReport" && current_user.dofi_officer_platform?
+          return CaptureReportVerificationPolicy
+        end
+
+        POLICY_CLASS_BY_RECORD_TYPE[attachment.record_type]
       end
 
       def attachment_for(blob)

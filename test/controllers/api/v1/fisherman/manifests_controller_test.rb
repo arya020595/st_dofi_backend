@@ -146,6 +146,56 @@ module Api
                        data.values_at("captain_crew_id", "captain_name", "captain_ic_number")
         end
 
+        test "update copies crew details from profiling using crew ids" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          employed = create(:companies_crew, :approved, company_profile: @company_profile)
+          expiry = 1.year.from_now.to_date
+          visitor = create(:companies_crew, :approved, company_profile: @company_profile, employment_type: "pvv",
+                                                       passport_number: "P7654321", visa_expiry_date: expiry)
+          params = { manifest: { crew_ids: [employed.id, visitor.id] } }
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json, params: params
+
+          assert_response :ok
+          pvv = response.parsed_body.dig("data", "crew_manifests").find { |c| c["companies_crew_id"] == visitor.id }
+
+          assert_equal ["pvv", "P7654321", expiry.to_s],
+                       pvv.values_at("employment_type", "passport_number", "visa_expiry_date")
+        end
+
+        test "update returns an ad hoc PVV crew without an IC number" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "pvv", passport_number: "G111",
+                    visa_expiry_date: 1.year.from_now.to_date }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :ok
+          assert_nil response.parsed_body.dig("data", "crew_manifests", 0, "ic_number")
+        end
+
+        test "update returns 422 and a message when a PVV crew has no passport details" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "pvv" }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Guest: Passport number can't be blank"
+        end
+
+        test "update returns 422 and a message when an employment crew has no IC number" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "employment" }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Guest: Ic number can't be blank"
+        end
+
         test "update rejects a crew member whose position is not Boat Captain" do
           manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
           deckhand = create(:companies_crew, :approved, company_profile: @company_profile)

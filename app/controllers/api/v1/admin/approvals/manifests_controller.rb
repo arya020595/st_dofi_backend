@@ -64,9 +64,7 @@ module Api
                                      :port_out_id, :port_out_datetime, :port_out_area,
                                      :port_in_id, :port_in_datetime, :port_in_area,
                                      :zone_id, :zone_area, :longitude, :latitude, :has_minor_fishermen,
-                                     { crew_ids: [],
-                                       ad_hoc_crew: [%i[crew_name ic_number passport_number
-                                                        position nationality date_of_birth]] }])
+                                     ::Manifests::CrewParams::PERMITTED])
           end
 
           def render_approval_histories(status_type)

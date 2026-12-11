@@ -5,6 +5,7 @@ module CaptureReports
     def self.call(...) = new.call(...)
 
     def call(manifest, attributes, actor: nil)
+      attributes = Photos.upload(attributes)
       manifest.with_lock do
         result = create_report(manifest, attributes, actor)
         if result.success? && manifest.capture_report_submitted?

@@ -7,7 +7,10 @@ class CompaniesCrew < ApplicationRecord
   belongs_to :company_profile
   belongs_to :position, optional: true
 
-  validates :crew_name, :date_of_birth, :ic_number, :nationality, :gender, presence: true
+  validates :crew_name, :date_of_birth, :nationality, :gender, presence: true
+  validates :employment_type, inclusion: { in: CrewManifest::EMPLOYMENT_TYPES }
+  validates :ic_number, presence: true, if: -> { employment_type == "employment" }
+  validates :passport_number, :visa_expiry_date, presence: true, if: -> { employment_type == "pvv" }
   validates :position, presence: true
   validates :foreign_worker_license_no, :foreign_worker_license_start_date, :foreign_worker_license_end_date,
             presence: true, unless: :local_citizen?
@@ -15,7 +18,7 @@ class CompaniesCrew < ApplicationRecord
   validate :position_must_be_fisherman_category
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[id crew_name date_of_birth ic_number passport_number nationality gender status
+    %w[id crew_name date_of_birth ic_number passport_number employment_type visa_expiry_date nationality gender status
        foreign_worker_license_no foreign_worker_license_start_date foreign_worker_license_end_date
        approval_status company_profile_id position_id discarded_at created_at updated_at]
   end
@@ -49,6 +52,7 @@ end
 #  crew_name                         :string           not null
 #  date_of_birth                     :date
 #  discarded_at                      :datetime
+#  employment_type                   :string           default("employment"), not null
 #  foreign_worker_license_end_date   :date
 #  foreign_worker_license_no         :string
 #  foreign_worker_license_start_date :date
@@ -57,6 +61,7 @@ end
 #  nationality                       :string
 #  passport_number                   :string
 #  status                            :string           default("active"), not null
+#  visa_expiry_date                  :date
 #  created_at                        :datetime         not null
 #  updated_at                        :datetime         not null
 #  approved_by_id                    :uuid

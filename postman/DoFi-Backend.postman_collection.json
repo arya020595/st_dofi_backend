@@ -174,6 +174,11 @@
       "type": "string"
     },
     {
+      "key": "manifest_capture_report_photo_url",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "manifest_commercial_company_profile_id",
       "value": "",
       "type": "string"
@@ -9803,7 +9808,7 @@
                 }
               }
             },
-            "description": "Fisherman-only endpoint (`POST /api/v1/fisherman/manifests`). This demo sends only the required `companies_vessel_id`, but the full accepted `manifest` payload is:\n\n| Field | Type | Notes |\n|---|---|---|\n| `companies_vessel_id` | uuid, required | Must belong to an **approved** vessel owned by the fisherman's company. |\n| `captain_crew_id` | uuid, optional | Must reference an **approved** crew member (position: \"Boat Captain\") owned by the same company. |\n| `has_support_vessel` | boolean, optional | Set `true` only when support vessels are included. |\n| `support_vessel_ids` | uuid array, optional | One to three distinct **approved** company vessels whose `category` is `support_vessel`; each must differ from `companies_vessel_id`. |\n| `port_out_id` / `port_out_datetime` / `port_out_area` | optional | Port Out Detail — can be filled at creation or later via Update. |\n| `port_in_id` / `port_in_datetime` / `port_in_area` | optional | Port In Detail — same as above, usually filled once at sea/returning. |\n| `zone_id` / `zone_area` / `longitude` / `latitude` | optional | Fishing zone / location detail. |\n| `has_minor_fishermen` | boolean, optional | Flags that minor fishermen will be added via the nested Minor Fishermen endpoints. |\n| `crew_ids` | array of uuid, optional | Existing `CompaniesCrew` records to snapshot onto this manifest. |\n| `ad_hoc_crew` | array of objects, optional | One-off crew not in the company roster: `crew_name`, `ic_number`, `passport_number`, `position`, `nationality`, `date_of_birth`. |\n\nThe response includes `support_vessels`, each with its profiling vessel id, name, boat number, and `registration_no` (Support Vessel/Boat Registration No.).\n\n**Expenses are not part of this payload.** They're set via a separate call once the manifest exists (1:1 with the manifest itself, not tied to a Capture Report) — see \"Create Manifest Expense\" further down this folder, which posts to `.../manifests/:manifest_id/expense`.\n\nThe manifest starts in the `draft` status (`is_draft: true` in the response) and stays editable/deletable until `submit_port_out` is called.\n\nUses the vessel already created/approved for this scenario in the \"Vessels\" folder above."
+            "description": "Fisherman-only endpoint (`POST /api/v1/fisherman/manifests`). This demo sends only the required `companies_vessel_id`, but the full accepted `manifest` payload is:\n\n| Field | Type | Notes |\n|---|---|---|\n| `companies_vessel_id` | uuid, required | Must belong to an **approved** vessel owned by the fisherman's company. |\n| `captain_crew_id` | uuid, optional | Must reference an **approved** crew member (position: \"Boat Captain\") owned by the same company. |\n| `has_support_vessel` | boolean, optional | Set `true` only when support vessels are included. |\n| `support_vessel_ids` | uuid array, optional | One to three distinct **approved** company vessels whose `category` is `support_vessel`; each must differ from `companies_vessel_id`. |\n| `port_out_id` / `port_out_datetime` / `port_out_area` | optional | Port Out Detail — can be filled at creation or later via Update. |\n| `port_in_id` / `port_in_datetime` / `port_in_area` | optional | Port In Detail — same as above, usually filled once at sea/returning. |\n| `zone_id` / `zone_area` / `longitude` / `latitude` | optional | Fishing zone / location detail. |\n| `has_minor_fishermen` | boolean, optional | Flags that minor fishermen will be added via the nested Minor Fishermen endpoints. |\n| `registered_crew` | array of objects, optional | Approved `CompaniesCrew` records to snapshot onto this manifest, each with `companies_crew_id` (required); employment type and document details are copied from Profiling. All details come from the crew record. |\n| `crew_ids` | array of uuid, optional | Approved crew IDs; details are copied from Profiling. |\n| `ad_hoc_crew` | array of objects, optional | One-off crew not in the company roster: `crew_name`, `employment_type`, `ic_number`, `passport_number`, `visa_expiry_date`, `position`, `nationality`, `date_of_birth`. |\n\n**Crew rules by `employment_type`:** `employment` (default) → `ic_number` required. `pvv` (Professional Visit Visa) → `ic_number` optional, but `passport_number` and `visa_expiry_date` are required. A violation returns 422 with messages like `Guest: Passport number can't be blank`. Every crew entry in manifest responses (`data.crew_manifests[]`) exposes `employment_type`, `ic_number`, `passport_number` and `visa_expiry_date`.\n\nThe response includes `support_vessels`, each with its profiling vessel id, name, boat number, and `registration_no` (Support Vessel/Boat Registration No.).\n\n**Expenses are not part of this payload.** They're set via a separate call once the manifest exists (1:1 with the manifest itself, not tied to a Capture Report) — see \"Create Manifest Expense\" further down this folder, which posts to `.../manifests/:manifest_id/expense`.\n\nThe manifest starts in the `draft` status (`is_draft: true` in the response) and stays editable/deletable until `submit_port_out` is called.\n\nUses the vessel already created/approved for this scenario in the \"Vessels\" folder above."
           },
           "event": [
             {
@@ -9923,6 +9928,132 @@
               "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": \"manifest-uuid\",\n    \"manifest_number\": \"DOF-20260728-001\",\n    \"manifest_status\": \"draft\",\n    \"port_out_status\": \"draft\",\n    \"port_out_id\": \"port-uuid\",\n    \"port_out_datetime\": \"2026-07-28T08:30:00.000+08:00\",\n    \"ais_tracking\": true,\n    \"has_support_vessel\": true,\n    \"support_vessels\": [\n      {\n        \"id\": \"manifest-support-vessel-uuid\",\n        \"companies_vessel_id\": \"support-vessel-uuid\",\n        \"vessel_name\": \"Sinar Bahari 2\",\n        \"boat_number\": \"BSB-1002\",\n        \"registration_no\": \"REG-BSB-1002\"\n      }\n    ],\n    \"is_draft\": true\n  }\n}"
             }
           ]
+        },
+        {
+          "name": "Update Manifest Crew (Employment + PVV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const crewRows = pm.response.json().data.crew_manifests || [];",
+                  "pm.test('two crew rows saved', () => pm.expect(crewRows).to.have.lengthOf(2));",
+                  "pm.test('one employment and one pvv', () => pm.expect(crewRows.map(row => row.employment_type).sort()).to.eql(['employment', 'pvv']));",
+                  "pm.test('pvv row carries visa expiry', () => pm.expect(crewRows.find(row => row.employment_type === 'pvv').visa_expiry_date).to.eql('2030-12-31'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Replaces the manifest's whole crew list (replace-all-on-save). Each crew row has an `employment_type`:\n\n- `employment` (default): requires `ic_number`.\n- `pvv` (Professional Visit Visa): requires `passport_number` and a `visa_expiry_date`; `ic_number` is not needed.\n\nThis demo uses `ad_hoc_crew` (free-typed rows) so it has no roster dependency. Crew picked from the company roster go in `registered_crew: [{ companies_crew_id }]` instead; all crew details are copied from the approved record and cannot be overridden. `crew_ids: [uuid]` copies the type from Profiling.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifest\": {\n    \"ad_hoc_crew\": [\n      {\n        \"crew_name\": \"Ahmad Local\",\n        \"employment_type\": \"employment\",\n        \"ic_number\": \"900101-01-1234\",\n        \"position\": \"Deckhand\",\n        \"nationality\": \"Brunei\",\n        \"date_of_birth\": \"1990-01-01\"\n      },\n      {\n        \"crew_name\": \"Guest Visitor\",\n        \"employment_type\": \"pvv\",\n        \"passport_number\": \"B7654321\",\n        \"visa_expiry_date\": \"2030-12-31\",\n        \"position\": \"Deckhand\",\n        \"nationality\": \"Indonesia\",\n        \"date_of_birth\": \"1992-05-20\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Manifest Crew - PVV without Passport (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const crewErrors = pm.response.json().errors;",
+                  "pm.test('errors name the crew member and the passport', () => pm.expect(crewErrors.join(' ')).to.include('Guest Visitor').and.to.include('Passport number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "A `pvv` row with no passport number and no expiry is rejected. The 422 `errors` carry the crew member's name, e.g. `Guest Visitor: Passport number can't be blank`. A failed save leaves the previous crew list untouched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifest\": {\n    \"ad_hoc_crew\": [\n      {\n        \"crew_name\": \"Guest Visitor\",\n        \"employment_type\": \"pvv\",\n        \"position\": \"Deckhand\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
           "name": "List Ports (Fisherman)",
@@ -10654,7 +10785,7 @@
                 }
               }
             },
-            "description": "Every field is optional at creation (offline-first: the client may create a bare shell before zone/location is known, then fill it via update or the nested resources below) — `zone_area` here is just for a more realistic example."
+            "description": "Every field is optional at creation (offline-first: the client may create a bare shell before zone/location is known, then fill it via update or the nested resources below) — `zone_area` here is just for a more realistic example.\n\n**Photo (optional, one per report):** send the same request as `multipart/form-data` with the fields as `capture_report[zone_area]`, ... and the image as `capture_report[photo]` (JPEG, PNG or WebP, max 5 MB; the frontend should downscale it first). `PATCH .../capture_reports/:id` accepts `capture_report[photo]` the same way and replaces the existing photo. Every capture report response (create/show/update, list, and the admin reviewer's list/show) has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. `url` is a relative path (`/api/v1/attachments/<signed_id>`): fetch it with the `Authorization: Bearer` header (e.g. as a blob -> object URL), not a plain `<img src>`. Errors: 422 for a non-image or a file over 5 MB; a verified report cannot be changed."
           },
           "event": [
             {
@@ -10668,6 +10799,168 @@
               }
             }
           ]
+        },
+        {
+          "name": "Update Capture Report - Attach Photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const photo = pm.response.json().data.photo;",
+                  "pm.test('photo is returned with url, filename, content_type and byte_size', () => {",
+                  "  pm.expect(photo).to.be.an('object');",
+                  "  pm.expect(photo).to.have.all.keys('url', 'filename', 'content_type', 'byte_size');",
+                  "  pm.expect(photo.content_type).to.eql('image/png');",
+                  "});",
+                  "if (photo) { pm.collectionVariables.set('manifest_capture_report_photo_url', photo.url); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}/capture_reports/{{manifest_capture_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}",
+                "capture_reports",
+                "{{manifest_capture_report_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Attaches (or replaces) the report's photo. The photo travels with the report's own create/update as `multipart/form-data`, so the Save button stays one call; `POST .../capture_reports` accepts `capture_report[photo]` the same way.\n\n- One photo per report; a new one replaces the old one.\n- JPEG, PNG or WebP only, max 5 MB. The type is detected from the file bytes, not the client header. HEIC is not accepted, so the frontend should convert/downscale before upload (nginx body limit is 12 MB).\n- A verified report cannot be changed.\n\nEvery capture report response has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. This request's test script saves `url` to `manifest_capture_report_photo_url` for the next request. Do not set a `Content-Type` header by hand; Postman fills in the multipart boundary.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "capture_report[photo]",
+                  "type": "file",
+                  "src": "postman/fixtures/sample-vessel.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Capture Report Photo (attachment relay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('served as an image', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\//));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}{{manifest_capture_report_photo_url}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Fetches the image behind `data.photo.url`. The URL is an authorized relay path, not a public storage link: it needs the `Authorization: Bearer` header, so a browser `<img src>` will not work. The frontend should fetch it with the header and show the result as a blob object URL. A fisherman needs `capture_reports.view` for their own company; a DoFi officer needs `capture_report_verifications.view`. Run \"Update Capture Report - Attach Photo\" first."
+          }
+        },
+        {
+          "name": "Update Capture Report - Attach Non-Image (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('photo error is reported', () => pm.expect(pm.response.json().errors.join(' ')).to.include('Photo must be a JPEG, PNG, or WebP image'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_id}}/capture_reports/{{manifest_capture_report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_id}}",
+                "capture_reports",
+                "{{manifest_capture_report_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "A file that is not a JPEG/PNG/WebP (here a PDF) is rejected, whatever its name or declared type. A file over 5 MB fails with `Photo must be smaller than 5 MB`. The report keeps its previous photo.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "capture_report[photo]",
+                  "type": "file",
+                  "src": "postman/fixtures/sample-document.pdf"
+                }
+              ]
+            }
+          }
         },
         {
           "name": "Create Fishing Gear Detail",

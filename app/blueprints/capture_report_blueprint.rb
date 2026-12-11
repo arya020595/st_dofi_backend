@@ -6,5 +6,9 @@ class CaptureReportBlueprint < Blueprinter::Base
 
   field(:manifest_number) { |capture_report| capture_report.manifest.manifest_number }
 
+  field(:photo) do |capture_report|
+    CaptureReportPhotoBlueprint.render_as_hash(capture_report.photo_attachment) if capture_report.photo.attached?
+  end
+
   association :reviewed_by, blueprint: CaptureReportReviewedByBlueprint
 end
