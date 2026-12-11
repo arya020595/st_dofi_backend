@@ -84,9 +84,12 @@ if manifest1.crew_manifests.none?
   # optional for exactly this case (see Manifests::SetCrew).
   manifest1.crew_manifests.create!(crew_name: "Amir bin Zainal", ic_number: "01-123456", position: "Deckhand",
                                    nationality: "Bruneian", date_of_birth: Date.new(1997, 8, 19))
-  # Professional Visit Visa crew: identified by passport instead of IC number.
+end
+
+# Allow a partially completed seed to resume after a failure adding this PVV crew.
+unless manifest1.crew_manifests.exists?(crew_name: "Somchai Prasert")
   manifest1.crew_manifests.create!(crew_name: "Somchai Prasert", employment_type: "pvv", position: "Deckhand",
-                                   passport_number: "AA1234567", passport_expiry_date: Date.current + 2.years,
+                                   passport_number: "AA1234567", visa_expiry_date: Date.current + 2.years,
                                    nationality: "Thai", date_of_birth: Date.new(1990, 3, 2))
 end
 
