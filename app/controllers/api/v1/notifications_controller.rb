@@ -24,6 +24,11 @@ module Api
         }
       end
 
+      def read_all
+        unread_count = Notifications::ReadAll.call(user: current_user)
+        render json: { status: "success", meta: { unread_count: } }
+      end
+
       private
 
       def set_notification

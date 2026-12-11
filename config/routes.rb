@@ -31,6 +31,7 @@ Rails.application.routes.draw do
 
       resources :permissions, only: %i[index]
       resources :notifications, only: %i[index] do
+        collection { patch :read_all }
         member { patch :read }
       end
 
