@@ -1,6 +1,7 @@
 class CompaniesFishingGear < ApplicationRecord
   include Discard::Model
   include Approvable
+  include ProfilingTab
 
   belongs_to :company_profile
   belongs_to :fishing_gear

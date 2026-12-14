@@ -92,6 +92,7 @@ end
 #  mailing_address      :text
 #  mukim                :string
 #  profile_number       :string           not null
+#  profiling_complete   :boolean          default(FALSE), not null
 #  registration_type    :string           not null
 #  rocbn_no             :string
 #  village              :string

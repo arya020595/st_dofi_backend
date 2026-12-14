@@ -1,6 +1,7 @@
 class CompaniesCrew < ApplicationRecord
   include Discard::Model
   include Approvable
+  include ProfilingTab
 
   STATUSES = %w[active non_active].freeze
 
