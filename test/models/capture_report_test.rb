@@ -12,6 +12,16 @@ class CaptureReportTest < ActiveSupport::TestCase
     assert_not_nil report.reviewed_at
   end
 
+  test "verify! still works on an older report with out-of-range coordinates" do
+    report = create(:capture_report)
+    report.longitude = 552.093759
+    report.save!(validate: false)
+
+    CaptureReports::Verify.call(CaptureReport.find(report.id), actor: nil).value!
+
+    assert_predicate report.reload, :verified?
+  end
+
   test "cannot be created once the manifest's capture report was skipped" do
     report = build(:capture_report, manifest: create(:manifest, capture_report_skipped: true))
 

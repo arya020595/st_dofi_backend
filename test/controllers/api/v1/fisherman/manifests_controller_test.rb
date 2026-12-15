@@ -412,6 +412,40 @@ module Api
                        manifest.reload.values_at(:port_out_id, :port_out_name)
         end
 
+        test "create saves the port-out remarks" do
+          post "/api/v1/fisherman/manifests",
+               params: { manifest: { companies_vessel_id: @vessel.id, port_out_remarks: "Heading to Pelong Rocks" } },
+               headers: @fisherman_headers, as: :json
+
+          assert_response :created
+          assert_equal "Heading to Pelong Rocks", response.parsed_body.dig("data", "port_out_remarks")
+        end
+
+        test "update changes the port-out remarks while the manifest is a draft" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}",
+                params: { manifest: { port_out_remarks: "Heading to Pelong Rocks" } },
+                headers: @fisherman_headers, as: :json
+
+          assert_response :ok
+          assert_equal "Heading to Pelong Rocks", manifest.reload.port_out_remarks
+        end
+
+        test "update rejects port-out remarks once the manifest is at sea" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel,
+                                       port_out_remarks: "Heading to Pelong Rocks")
+          ::Manifests::SubmitPortOut.call(manifest, actor: nil).value!
+          ::Manifests::ApprovePortOut.call(manifest, actor: nil).value!
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}",
+                params: { manifest: { port_out_remarks: "Somewhere else" } },
+                headers: @fisherman_headers, as: :json
+
+          assert_response :unprocessable_content
+          assert_equal "Heading to Pelong Rocks", manifest.reload.port_out_remarks
+        end
+
         test "update snapshots the zone name while the manifest is a draft" do
           manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
           zone = create(:zone, name: "Zone A")

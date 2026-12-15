@@ -19,9 +19,9 @@ end
 #
 #  id           :uuid             not null, primary key
 #  discarded_at :datetime
-#  end_range    :integer
+#  end_range    :decimal(8, 2)
 #  name         :string           not null
-#  start_range  :integer
+#  start_range  :decimal(8, 2)
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #

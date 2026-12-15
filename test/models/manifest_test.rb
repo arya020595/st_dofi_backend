@@ -241,6 +241,7 @@ end
 #  port_out_area                    :string
 #  port_out_datetime                :datetime
 #  port_out_name                    :string
+#  port_out_remarks                 :text
 #  port_out_status                  :string           default("draft"), not null
 #  skip_reason_name                 :string
 #  skip_reason_remarks              :text

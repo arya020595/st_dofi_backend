@@ -3,7 +3,8 @@ class ManifestDetailBlueprint < Blueprinter::Base
 
   fields :manifest_number, :fisherman_category, :manifest_status, :port_out_status, :port_in_status,
          :vessel_boat_name, :vessel_boat_no, :captain_name, :captain_ic_number, :company_name,
-         :port_out_area, :port_out_name, :port_out_datetime, :port_in_area, :port_in_name, :port_in_datetime,
+         :port_out_area, :port_out_name, :port_out_datetime, :port_out_remarks, :port_in_area, :port_in_name,
+         :port_in_datetime,
          :zone_area, :zone_name, :longitude, :latitude, :capture_report_skipped, :skip_reason_name,
          :skip_reason_remarks, :has_minor_fishermen, :companies_vessel_id, :captain_crew_id,
          :company_profile_id, :port_out_id,

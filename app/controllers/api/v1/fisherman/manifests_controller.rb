@@ -74,7 +74,7 @@ module Api
 
         def manifest_params
           params.expect(manifest: [:companies_vessel_id, :captain_crew_id,
-                                   :port_out_id, :port_out_datetime, :port_out_area,
+                                   :port_out_id, :port_out_datetime, :port_out_area, :port_out_remarks,
                                    :port_in_id, :port_in_datetime, :port_in_area,
                                    :zone_id, :zone_area, :longitude, :latitude, :has_minor_fishermen,
                                    :ais_tracking, :has_support_vessel, :support_vessel_id,
