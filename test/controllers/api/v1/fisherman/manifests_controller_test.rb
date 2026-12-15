@@ -119,6 +119,7 @@ module Api
 
           patch "/api/v1/fisherman/manifests/#{manifest.id}",
                 params: { manifest: { ais_tracking: true,
+                                      vms_tracking: true,
                                       has_support_vessel: true,
                                       support_vessel_ids: [support_vessel.id] } },
                 headers: @fisherman_headers, as: :json
@@ -126,8 +127,8 @@ module Api
           assert_response :ok
           data = response.parsed_body["data"]
 
-          assert_equal [true, true, support_vessel.id, support_vessel.vessel_name, support_vessel.boat_number],
-                       data.values_at("ais_tracking", "has_support_vessel", "support_vessel_id",
+          assert_equal [true, true, true, support_vessel.id, support_vessel.vessel_name, support_vessel.boat_number],
+                       data.values_at("ais_tracking", "vms_tracking", "has_support_vessel", "support_vessel_id",
                                       "support_vessel_name", "support_vessel_no")
         end
 

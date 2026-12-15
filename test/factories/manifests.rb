@@ -48,6 +48,7 @@ end
 #  support_vessel_no                :string
 #  vessel_boat_name                 :string
 #  vessel_boat_no                   :string
+#  vms_tracking                     :boolean          default(FALSE), not null
 #  zone_area                        :string
 #  zone_name                        :string
 #  created_at                       :datetime         not null

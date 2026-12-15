@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -450,6 +450,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.uuid "zone_id"
     t.string "zone_name"
     t.text "port_out_remarks"
+    t.boolean "vms_tracking", default: false, null: false
     t.index ["captain_crew_id"], name: "index_manifests_on_captain_crew_id"
     t.index ["capture_report_skipped"], name: "index_manifests_on_capture_report_skipped"
     t.index ["companies_vessel_id"], name: "index_manifests_on_companies_vessel_id"
