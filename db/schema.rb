@@ -243,6 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100001) do
     t.datetime "updated_at", null: false
     t.string "village"
     t.integer "worker_quota", default: 0, null: false
+    t.boolean "profiling_complete", default: false, null: false
     t.index ["approval_status"], name: "index_company_profiles_on_approval_status"
     t.index ["approved_by"], name: "index_company_profiles_on_approved_by"
     t.index ["discarded_at"], name: "index_company_profiles_on_discarded_at"

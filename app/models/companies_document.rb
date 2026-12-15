@@ -1,6 +1,7 @@
 class CompaniesDocument < ApplicationRecord
   include Discard::Model
   include Approvable
+  include ProfilingTab
 
   DOCUMENT_TYPES = %w[
     company_registration

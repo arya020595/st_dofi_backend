@@ -6146,7 +6146,7 @@
                 }
               ]
             },
-            "description": "Requires `company_profiles.list`."
+            "description": "Requires `company_profiles.list`. Each row carries `approval_status` (`pending`/`approved`, unchanged — `q[approval_status_eq]=pending` is the Profiling Approval sub-module, `approved` is Approved Profiling) and `profiling_status`, the Status column: `incomplete` (a Boat/Fishing Gear/Fisherman-Crew/Uploaded Documents tab has no record yet), `required_approval` (every tab filled, not every item approved) or `approved`. See docs/api/search-filter-sort-pagination.md (Company Profiles)."
           },
           "event": [
             {
@@ -6154,7 +6154,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Every row carries a profiling_status that agrees with approval_status', () => {",
+                  "  pm.response.json().data.forEach((row) => {",
+                  "    pm.expect(['incomplete', 'required_approval', 'approved']).to.include(row.profiling_status);",
+                  "    pm.expect(row.approval_status === 'approved').to.eql(row.profiling_status === 'approved');",
+                  "  });",
+                  "});"
                 ]
               }
             }

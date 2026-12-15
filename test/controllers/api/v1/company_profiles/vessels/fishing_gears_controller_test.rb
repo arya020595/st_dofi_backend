@@ -99,6 +99,24 @@ module Api
             assert_equal "pending", @vessel.reload.approval_status
           end
 
+          test "destroy sends an approved profile back to the approval queue with its vessel" do
+            @vessel.approve!
+            gear = create(:companies_fishing_gear, :approved, company_profile: @company_profile,
+                                                              companies_vessel: @vessel)
+            create(:companies_fishing_gear, :approved, company_profile: @company_profile, companies_vessel: @vessel)
+            create(:companies_crew, :approved, company_profile: @company_profile)
+            create(:companies_document, :approved, company_profile: @company_profile)
+            @company_profile.reload.update!(approval_status: "approved")
+
+            delete fishing_gear_path(gear), headers: @admin_headers
+
+            assert_response :ok
+            @company_profile.reload
+
+            assert_equal %w[pending required_approval],
+                         [@company_profile.approval_status, @company_profile.profiling_status]
+          end
+
           private
 
           def assert_created_fishing_gear_response

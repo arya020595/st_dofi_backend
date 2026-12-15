@@ -82,6 +82,42 @@ module Api
         assert_nil response.parsed_body["data"].first["admin_profile"]
       end
 
+      # Guards the FE contract: profiling_status is the only field the Status column added.
+      test "index keeps every existing field and adds profiling_status" do
+        get "/api/v1/admin/company_profiles", params: { q: { id_eq: @target.id } }, headers: @admin_headers
+
+        assert_response :ok
+        assert_equal %w[id profile_number registration_type company_name company_address mailing_address rocbn_no
+                        contact_no district mukim village full_address fisherman_card_no issue_date
+                        license_expiry_date worker_quota dofi_registration_no approval_status profiling_status
+                        amendment_remarks approved_at approved_by date_approval created_at updated_at
+                        owner_profile admin_profile].sort,
+                     response.parsed_body["data"].first.keys.sort
+        assert_equal "incomplete", response.parsed_body.dig("data", 0, "profiling_status")
+      end
+
+      test "approval_status still splits Profiling Approval from Approved Profiling" do
+        required_approval = create(:company_profile)
+        fill_every_profiling_tab(required_approval)
+        approved = create(:company_profile)
+        fill_every_profiling_tab(approved, approved: true)
+        approved.reload.update!(approval_status: "approved")
+        ids = [@target.id, required_approval.id, approved.id]
+
+        get "/api/v1/admin/company_profiles", params: { q: { id_in: ids, approval_status_eq: "pending" } },
+                                              headers: @admin_headers
+
+        assert_response :ok
+        assert_equal({ @target.id => "incomplete", required_approval.id => "required_approval" },
+                     response.parsed_body["data"].to_h { |row| [row["id"], row["profiling_status"]] })
+
+        get "/api/v1/admin/company_profiles", params: { q: { id_in: ids, approval_status_eq: "approved" } },
+                                              headers: @admin_headers
+
+        assert_equal({ approved.id => "approved" },
+                     response.parsed_body["data"].to_h { |row| [row["id"], row["profiling_status"]] })
+      end
+
       test "create with only an owner persists one company profile, one contact, and one claimable user" do
         assert_difference({ "CompanyProfile.count" => 1, "CompanyProfileContact.count" => 1, "User.count" => 1 }) do
           post "/api/v1/admin/company_profiles", params: valid_params, headers: @admin_headers, as: :json
@@ -286,6 +322,14 @@ module Api
       end
 
       private
+
+      def fill_every_profiling_tab(company_profile, approved: false)
+        traits = approved ? [:approved] : []
+        vessel = create(:companies_vessel, *traits, company_profile:)
+        create(:companies_fishing_gear, *traits, company_profile:, companies_vessel: vessel)
+        create(:companies_crew, *traits, company_profile:)
+        create(:companies_document, *traits, company_profile:)
+      end
 
       def provisioned_contact_user(contact, is_default: false, is_default_admin: false)
         role = provisioned_contact_role(is_default, is_default_admin)
