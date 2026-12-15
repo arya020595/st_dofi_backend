@@ -1,6 +1,7 @@
 class CompaniesVessel < ApplicationRecord
   include Discard::Model
   include Approvable
+  include ProfilingTab
 
   STATUSES = %w[active non_active].freeze
   CATEGORIES = %w[mother_boat support_vessel].freeze

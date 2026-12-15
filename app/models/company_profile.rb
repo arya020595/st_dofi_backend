@@ -26,6 +26,16 @@ class CompanyProfile < ApplicationRecord
 
   def individual? = INDIVIDUAL_REGISTRATION_TYPES.include?(registration_type)
 
+  # The Status column of the profiling list: incomplete (a required profiling tab is still empty), required_approval
+  # (every tab filled, not everything approved yet) or approved. Both inputs are kept by
+  # CompanyProfiles::SyncApprovalStatus. approved is checked first because a profile approved before the completeness
+  # rule may still have an empty tab.
+  def profiling_status
+    return "approved" if approval_status == "approved"
+
+    profiling_complete? ? "required_approval" : "incomplete"
+  end
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[id profile_number dofi_registration_no registration_type company_name rocbn_no
        approval_status discarded_at created_at updated_at]
@@ -70,6 +80,7 @@ end
 #  mailing_address      :text
 #  mukim                :string
 #  profile_number       :string           not null
+#  profiling_complete   :boolean          default(FALSE), not null
 #  registration_type    :string           not null
 #  rocbn_no             :string
 #  village              :string

@@ -80,6 +80,7 @@ module Api
               return false unless @fishing_gear.discard
 
               @vessel.revert_to_pending_for_edit!
+              ::CompanyProfiles::SyncApprovalStatus.mark_pending!(@company_profile)
             end
 
             true
