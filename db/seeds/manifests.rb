@@ -131,7 +131,7 @@ end
 report1 = manifest1.capture_reports.first
 CaptureReports::Verify.call(report1, actor: admin).value! if report1&.may_verify?
 
-# --- Manifest 2: Small-Scale (Company), capture report pending after Port-In submission -------------
+# --- Manifest 2: Small-Scale (Company), completes on Port-In submission: its report needs no verification ---
 vessel2 = small_scale_company_profile.companies_vessels.approved.find_by!(boat_number: "TUT-2001")
 
 manifest2 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0002") do |m|
@@ -160,8 +160,8 @@ end
 Manifests::SubmitPortOut.call(manifest2, actor: small_scale_owner).value! if manifest2.may_submit_port_out?
 
 if manifest2.capture_reports.none?
-  manifest2.capture_reports.create!(zone: inshore_zone, zone_area: inshore_zone.name,
-                                    latitude: 4.72, longitude: 114.92)
+  CaptureReports::Create.call(manifest2, { zone: inshore_zone, zone_area: inshore_zone.name,
+                                           latitude: 4.72, longitude: 114.92 }, actor: small_scale_owner).value!
 end
 
 if manifest2.may_submit_port_in?
@@ -394,7 +394,7 @@ if report7&.may_request_amendment?
   CaptureReports::RequestAmendment.call(report7, actor: admin, remarks: amendment).value!
 end
 
-# --- Manifest 8: Small-Scale (Company), at sea, capture report sent back for amendment --------------
+# --- Manifest 8: Small-Scale (Company), at sea, capture report verified on creation but still editable ---
 manifest8 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0008") do |m|
   m.company_profile = small_scale_company_profile
   m.companies_vessel = vessel2
@@ -422,8 +422,9 @@ end
 Manifests::SubmitPortOut.call(manifest8, actor: small_scale_owner).value! if manifest8.may_submit_port_out?
 
 if manifest8.capture_reports.none?
-  report8 = manifest8.capture_reports.create!(zone: inshore_zone, zone_area: inshore_zone.name,
-                                              latitude: 4.70, longitude: 114.90)
+  report8 = CaptureReports::Create.call(manifest8, { zone: inshore_zone, zone_area: inshore_zone.name,
+                                                     latitude: 4.70, longitude: 114.90 },
+                                        actor: small_scale_owner).value!
   drift_gill_net8 = small_scale_company_profile
                     .companies_fishing_gears
                     .approved
@@ -440,14 +441,6 @@ if manifest8.capture_reports.none?
                                        scientific_name: bilis.scientific_name, fish_type: bilis.dictionary_group.name,
                                        amount_captured_kg: 45.0, price_per_kg: 6.0, overall_total: 45.0 * 6.0,
                                        synced_at: Time.current, fishing_gear_detail: report8_gear_detail)
-end
-
-# Left at :needs_amendment (port_in not submitted yet) — the fisherman is still expected to fix the
-# catch report and resubmit before this manifest can move on to port-in.
-report8 = manifest8.capture_reports.first
-if report8&.may_request_amendment?
-  amendment = "Catch weight looks inconsistent with vessel capacity — please recheck."
-  CaptureReports::RequestAmendment.call(report8, actor: admin, remarks: amendment).value!
 end
 
 # --- Manifest 9: Small - Scale (Full-Time), plain draft — never submitted ---------------------------
@@ -523,7 +516,7 @@ end
 
 Manifests::ApprovePortIn.call(manifest10, actor: admin).value! if manifest10.may_approve_port_in?
 
-# --- Manifest 11: Small - Scale (Part-Time), verified capture report completes after Port-In --------
+# --- Manifest 11: Small - Scale (Part-Time), completes on Port-In submission -------------------------
 vessel11 = part_time_profile.companies_vessels.approved.order(:boat_number).first!
 
 manifest11 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0011") do |m|
@@ -544,17 +537,14 @@ end
 Manifests::SubmitPortOut.call(manifest11, actor: part_time_owner).value! if manifest11.may_submit_port_out?
 
 if manifest11.capture_reports.none?
-  manifest11.capture_reports.create!(zone: inshore_zone, zone_area: inshore_zone.name,
-                                     latitude: 4.75, longitude: 114.95)
+  CaptureReports::Create.call(manifest11, { zone: inshore_zone, zone_area: inshore_zone.name,
+                                            latitude: 4.75, longitude: 114.95 }, actor: part_time_owner).value!
 end
 
 if manifest11.may_submit_port_in?
   manifest11.update!(port_in: lumut_port, port_in_area: lumut_port.port_name, port_in_datetime: 1.day.ago)
   Manifests::SubmitPortIn.call(manifest11, actor: part_time_owner).value!
 end
-
-report11 = manifest11.capture_reports.first
-CaptureReports::Verify.call(report11, actor: admin).value! if report11&.may_verify?
 
 [manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest10, manifest11]
   .compact

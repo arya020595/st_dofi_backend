@@ -174,6 +174,11 @@
       "type": "string"
     },
     {
+      "key": "manifest_commercial_capture_report_id",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "manifest_capture_report_photo_url",
       "value": "",
       "type": "string"
@@ -10954,7 +10959,7 @@
                 }
               }
             },
-            "description": "Every field is optional at creation (offline-first: the client may create a bare shell before zone/location is known, then fill it via update or the nested resources below) — `zone_area` here is just for a more realistic example.\n\n**Coordinates are decimal degrees only:** `latitude` -90..90, `longitude` -180..180, up to 8 decimal places, S and W negative. A form that takes DMS (`4° 56' 43.8\" N`) must convert it first (`4.9455`); DMS text or an out-of-range value returns 422. `PATCH .../capture_reports/:id` follows the same rule.\n\n**`coordinate_format` (optional, `\"dd\"` or `\"dms\"`):** which input mode the user had on when saving, so the form can set its DD/DMS toggle when the report is opened again. It never changes how `latitude`/`longitude` are read: they are decimal degrees in every request and response, and the frontend does all DD/DMS conversion. Create without it = `\"dd\"`; update without it = unchanged; any other value returns 422. Every capture report response includes it.\n\nEntered in DMS mode as `4° 56' 43.8\" N`, `114° 56' 45.6\" E`:\n\n```json\n{ \"capture_report\": { \"latitude\": \"4.94550000\", \"longitude\": \"114.94600000\", \"coordinate_format\": \"dms\" } }\n```\n\nResponse: `\"latitude\": \"4.9455\", \"longitude\": \"114.946\", \"coordinate_format\": \"dms\"`. The form opens in DMS and fills the boxes from the decimals (degrees + minutes/60 + seconds/3600). Entered in DD mode: the same body with `\"coordinate_format\": \"dd\"`.\n\n**Photo (optional, one per report):** send the same request as `multipart/form-data` with the fields as `capture_report[zone_area]`, ... and the image as `capture_report[photo]` (JPEG, PNG or WebP, max 5 MB; the frontend should downscale it first). `PATCH .../capture_reports/:id` accepts `capture_report[photo]` the same way and replaces the existing photo. Every capture report response (create/show/update, list, and the admin reviewer's list/show) has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. `url` is a relative path (`/api/v1/attachments/<signed_id>`): fetch it with the `Authorization: Bearer` header (e.g. as a blob -> object URL), not a plain `<img src>`. Errors: 422 for a non-image or a file over 5 MB; a verified report cannot be changed."
+            "description": "**Status:** only commercial reports are verified by a DoFi Officer: they start at `pending_verification`. Small-scale reports (Company, Full-Time, Part-Time) are `verified` as soon as they are created, with `reviewed_by: null`. A small-scale report and its gear/fish details stay editable until the manifest completes (Port-In submitted); a commercial one until it is verified.\n\nEvery field is optional at creation (offline-first: the client may create a bare shell before zone/location is known, then fill it via update or the nested resources below) — `zone_area` here is just for a more realistic example.\n\n**Coordinates are decimal degrees only:** `latitude` -90..90, `longitude` -180..180, up to 8 decimal places, S and W negative. A form that takes DMS (`4° 56' 43.8\" N`) must convert it first (`4.9455`); DMS text or an out-of-range value returns 422. `PATCH .../capture_reports/:id` follows the same rule.\n\n**Photo (optional, one per report):** send the same request as `multipart/form-data` with the fields as `capture_report[zone_area]`, ... and the image as `capture_report[photo]` (JPEG, PNG or WebP, max 5 MB; the frontend should downscale it first). `PATCH .../capture_reports/:id` accepts `capture_report[photo]` the same way and replaces the existing photo. Every capture report response (create/show/update, list, and the admin reviewer's list/show) has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. `url` is a relative path (`/api/v1/attachments/<signed_id>`): fetch it with the `Authorization: Bearer` header (e.g. as a blob -> object URL), not a plain `<img src>`. Errors: 422 for a non-image or a file over 5 MB; a report that is final (see Status) cannot be changed."
           },
           "event": [
             {
@@ -10963,7 +10968,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.json().data) { pm.collectionVariables.set('manifest_capture_report_id', pm.response.json().data.id); }"
+                  "if (pm.response.json().data) { pm.collectionVariables.set('manifest_capture_report_id', pm.response.json().data.id); }",
+                  "pm.test('a small-scale report is verified on creation', () => pm.expect(pm.response.json().data.capture_report_status).to.eql('verified'));"
                 ]
               }
             }
@@ -11022,7 +11028,7 @@
                 }
               ]
             },
-            "description": "Attaches (or replaces) the report's photo. The photo travels with the report's own create/update as `multipart/form-data`, so the Save button stays one call; `POST .../capture_reports` accepts `capture_report[photo]` the same way.\n\n- One photo per report; a new one replaces the old one.\n- JPEG, PNG or WebP only, max 5 MB. The type is detected from the file bytes, not the client header. HEIC is not accepted, so the frontend should convert/downscale before upload (nginx body limit is 12 MB).\n- A verified report cannot be changed.\n\nEvery capture report response has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. This request's test script saves `url` to `manifest_capture_report_photo_url` for the next request. Do not set a `Content-Type` header by hand; Postman fills in the multipart boundary.",
+            "description": "Attaches (or replaces) the report's photo. The photo travels with the report's own create/update as `multipart/form-data`, so the Save button stays one call; `POST .../capture_reports` accepts `capture_report[photo]` the same way.\n\n- One photo per report; a new one replaces the old one.\n- JPEG, PNG or WebP only, max 5 MB. The type is detected from the file bytes, not the client header. HEIC is not accepted, so the frontend should convert/downscale before upload (nginx body limit is 12 MB).\n- A verified commercial report, or a small-scale report on a completed manifest, cannot be changed.\n\nEvery capture report response has `data.photo`: `null`, or `{ url, filename, content_type, byte_size }`. This request's test script saves `url` to `manifest_capture_report_photo_url` for the next request. Do not set a `Content-Type` header by hand; Postman fills in the multipart boundary.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -11470,7 +11476,7 @@
                 }
               ]
             },
-            "description": "Guarded by `capture_report_ready?` (a capture report exists, or the manifest was skipped — see the Skip Capture Report demo below) as well as the same small_scale?/commercial? split as port-out."
+            "description": "Guarded by `capture_report_ready?` (a capture report exists, or the manifest was skipped — see the Skip Capture Report demo below) as well as the same small_scale?/commercial? split as port-out. Small-scale needs no Jetty approval and no Capture Report verification, so the manifest completes right here."
           },
           "event": [
             {
@@ -11480,7 +11486,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('port_in_status is submitted', () => pm.expect(pm.response.json().data.port_in_status).to.eql('submitted'));",
-                  "pm.test('manifest_status is capture_report_submitted', () => pm.expect(pm.response.json().data.manifest_status).to.eql('capture_report_submitted'));"
+                  "pm.test('manifest_status is completed', () => pm.expect(pm.response.json().data.manifest_status).to.eql('completed'));"
                 ]
               }
             }
@@ -12374,51 +12380,6 @@
           ]
         },
         {
-          "name": "Verify Capture Report",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/admin/manifests/{{manifest_id}}/capture_reports/{{manifest_capture_report_id}}/verify",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "admin",
-                "manifests",
-                "{{manifest_id}}",
-                "capture_reports",
-                "{{manifest_capture_report_id}}",
-                "verify"
-              ]
-            },
-            "description": "Officer-only (`capture_report_verifications.verify`). The manifest auto-completes once every one of its capture reports is verified — there's only one here, so this single verify call finalizes the whole manifest."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('capture_report_status is verified', () => pm.expect(pm.response.json().data.capture_report_status).to.eql('verified'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Show Manifest - Completed",
           "request": {
             "method": "GET",
@@ -12446,7 +12407,7 @@
                 "{{manifest_id}}"
               ]
             },
-            "description": "Confirms the auto-complete cascade from Verify Capture Report above landed the whole manifest, not just the capture report.\n\nResponse now includes `is_draft` (true only while `manifest_status == \"draft\"`) and `manifest_expense`. `capture_reports` entries also include their nested `fish_capture_details` and `fishing_gear_details` (previously omitted from this endpoint)."
+            "description": "The small-scale manifest completed on Submit Port In, without any officer verification.\n\nResponse now includes `is_draft` (true only while `manifest_status == \"draft\"`) and `manifest_expense`. `capture_reports` entries also include their nested `fish_capture_details` and `fishing_gear_details` (previously omitted from this endpoint)."
           },
           "event": [
             {
@@ -12722,6 +12683,115 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('port_out_status is approved', () => pm.expect(pm.response.json().data.port_out_status).to.eql('approved'));",
                   "pm.test('manifest_status is at_sea', () => pm.expect(pm.response.json().data.manifest_status).to.eql('at_sea'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup - Create Capture Report (Commercial, for Verify Demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/fisherman/manifests/{{manifest_commercial_amendment_demo_id}}/capture_reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "fisherman",
+                "manifests",
+                "{{manifest_commercial_amendment_demo_id}}",
+                "capture_reports"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{manifest_commercial_fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capture_report\": {\n    \"zone_area\": \"Zone 2 Keatas\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Commercial reports start at `pending_verification`, unlike small-scale ones."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.json().data) { pm.collectionVariables.set('manifest_commercial_capture_report_id', pm.response.json().data.id); }",
+                  "pm.test('a commercial report waits for verification', () => pm.expect(pm.response.json().data.capture_report_status).to.eql('pending_verification'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verify Capture Report (Commercial)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/manifests/{{manifest_commercial_amendment_demo_id}}/capture_reports/{{manifest_commercial_capture_report_id}}/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "manifests",
+                "{{manifest_commercial_amendment_demo_id}}",
+                "capture_reports",
+                "{{manifest_commercial_capture_report_id}}",
+                "verify"
+              ]
+            },
+            "description": "Officer-only (`capture_report_verifications.verify`) and commercial only: small-scale reports are already `verified`, so verifying or requesting an amendment on one returns 422. The manifest completes once every report is verified and the Jetty Manager has approved Port-In, in either order."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('capture_report_status is verified', () => pm.expect(pm.response.json().data.capture_report_status).to.eql('verified'));"
                 ]
               }
             }

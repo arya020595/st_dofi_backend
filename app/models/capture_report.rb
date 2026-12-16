@@ -51,7 +51,10 @@ class CaptureReport < ApplicationRecord
   end
 
   def manifest_id_for_history = manifest_id
-  def editable? = pending_verification? || needs_amendment?
+
+  # Commercial: final once a DoFi Officer verified it. Small-scale is verified from the start (CaptureReports::Create),
+  # so it is final once the manifest completes.
+  def editable? = manifest.small_scale? ? !manifest.completed? : !verified?
 
   # Only the transition table lives here; the services in app/services/capture_reports fire the events, stamp the
   # review and let the manifest move on.
