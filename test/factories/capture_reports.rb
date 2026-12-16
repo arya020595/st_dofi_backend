@@ -13,6 +13,7 @@ end
 #  capture_report_number  :string           not null
 #  capture_report_remarks :text
 #  capture_report_status  :string           default("pending_verification"), not null
+#  coordinate_format      :string           default("dd"), not null
 #  latitude               :decimal(10, 8)
 #  longitude              :decimal(11, 8)
 #  reviewed_at            :datetime
