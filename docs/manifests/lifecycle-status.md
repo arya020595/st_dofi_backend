@@ -19,7 +19,7 @@ fires the `manifest_status` event that applies, and the guards on those events d
 |---|---|---|
 | Fisherman (company owner/admin) | Creates the manifest, submits and resubmits Port-Out / Port-In, writes and resubmits Capture Reports, skips the Capture Report with a reason | `manifests.*`, `capture_reports.*` |
 | Jetty Manager | Approves or sends back **Port-Out** and **Port-In** (commercial only) | `manifest_approvals.approve`, `manifest_approvals.request_amendment` |
-| DoFi Officer | Verifies or sends back **Capture Reports** | `capture_report_verifications.verify`, `capture_report_verifications.request_amendment` |
+| DoFi Officer | Verifies or sends back **Capture Reports** (commercial only) | `capture_report_verifications.verify`, `capture_report_verifications.request_amendment` |
 
 The two reviewers never wait for each other: the Jetty Manager can approve Port-In before the DoFi Officer has
 verified the Capture Report, and the other way round.
@@ -73,16 +73,21 @@ Endpoints: `POST /api/v1/fisherman/manifests/:id/submit_port_in` and `.../resubm
 ```mermaid
 stateDiagram-v2
     [*] --> pending_verification
-    pending_verification --> verified: verify (DoFi Officer)
+    pending_verification --> verified: verify (DoFi Officer, or on creation for small-scale)
     pending_verification --> needs_amendment: request_amendment (DoFi Officer)
     needs_amendment --> pending_verification: resubmit (fisherman)
 ```
 
 | Status | Meaning |
 |---|---|
-| `pending_verification` | Waiting for a DoFi Officer; the fisherman can still edit it |
-| `needs_amendment` | Sent back with `capture_report_remarks`; the fisherman edits it, then resubmits |
-| `verified` | Accepted. `reviewed_by` and `reviewed_at` are stamped |
+| `pending_verification` | Commercial: waiting for a DoFi Officer; the fisherman can still edit it |
+| `needs_amendment` | Commercial: sent back with `capture_report_remarks`; the fisherman edits it, then resubmits |
+| `verified` | Commercial: accepted by the officer in `reviewed_by` at `reviewed_at`, and final. Small-scale: set by `CaptureReports::Create`, see below |
+
+**Small-scale reports need no verification.** `CaptureReports::Create` fires `verify!` right after saving one, with no
+actor and an explanatory remark in the history. `reviewed_by` stays empty because nobody reviewed it; `reviewed_at` is
+stamped because the fisherman dashboards place a verified catch in time by it. The app adds the gear and fish details
+after the report exists, so `CaptureReport#editable?` keeps a small-scale report open until the manifest completes.
 
 A manifest can have several reports; the verification leg is settled when **every** one is `verified`. The
 fisherman can instead **skip** the report with a reason (`Manifests::SkipCaptureReport`, only while `at_sea`).
@@ -134,14 +139,14 @@ A manifest has two **independent legs**, each either *settled* or not. It comple
 | commercial | approved | pending / needs amendment | `capture_report_submitted` |
 | commercial | pending | all verified / skipped | `awaiting_port_in_approval` |
 | commercial | approved | all verified / skipped | `completed` |
-| small-scale | submitted | pending | `capture_report_submitted` |
-| small-scale | submitted | all verified / skipped | `completed` |
+| small-scale | submitted | verified on creation / skipped | `completed` |
 
 Whichever leg finishes last completes the manifest, in either order. On completion the quantities on the reports'
 fishing gear details are added to each gear's `usage_value` (`Manifests::RecordFishingGearUsage`), and
 `capture_report_amendment_remarks` is cleared. Reports stay editable after Port-In approval: while a report is still
 `pending_verification` or `needs_amendment` the officer can send it back and the fisherman can resubmit it, and the
-manifest completes once every report is verified. A `verified` report and its fish/gear details are final: create, update, delete and bulk sync mutations are
+manifest completes once every report is verified. A `verified` commercial report, and a small-scale report on a
+completed manifest, are final together with their fish/gear details: create, update, delete and bulk sync mutations are
 rejected. New reports cannot be added after completion. Adding a report while awaiting Port-In approval returns
 the overall status to `capture_report_submitted` until all reports are settled.
 
@@ -210,6 +215,7 @@ Each service fires its events literally, in this order:
 | `Manifests::ApprovePortIn` | `approve_port_in!`, then `complete_manifest!` if allowed |
 | `Manifests::RequestAmendmentPortIn` | `begin_port_in_review!` if allowed (heals a manifest left behind its legs), then `request_amendment_port_in!` |
 | `Manifests::ResubmitPortIn` | `resubmit_port_in!`, then `begin_port_in_review!` if allowed |
+| `CaptureReports::Create` | `report.verify!` (small-scale), `complete_capture_report!` if the manifest awaits Port-In approval |
 | `CaptureReports::Verify` | `report.verify!`, then `complete_manifest!` if allowed, otherwise `begin_port_in_review!` if allowed |
 | `CaptureReports::RequestAmendment` | `report.request_amendment!` |
 | `CaptureReports::Resubmit` | `report.resubmit!` |

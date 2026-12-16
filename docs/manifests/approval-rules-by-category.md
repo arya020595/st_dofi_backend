@@ -6,7 +6,7 @@ Who has to approve what depends on the manifest's `fisherman_category`. It is de
 | Category | Port-Out | Capture Report | Capture Report skipped (with a reason) | Port-In |
 |---|---|---|---|---|
 | `commercial` | Jetty Manager approves | DoFi Officer verifies independently from Port-In approval | No DoFi verification | Jetty Manager approves independently from Capture Report verification |
-| `small_scale_full_time`, `small_scale_part_time`, `small_scale_company` | No approval | DoFi Officer verifies; the manifest then completes | No DoFi verification | No approval; the manifest completes on submit |
+| `small_scale_full_time`, `small_scale_part_time`, `small_scale_company` | No approval | No verification: the report is `verified` when it is created | No DoFi verification | No approval; the manifest completes on submit |
 
 Part-Time, Full-Time and Small-Scale (Company) follow identical rules, so they share the `small_scale?` group.
 
@@ -31,7 +31,10 @@ Statuses, diagrams and the completion rules in full: [lifecycle-status.md](lifec
   so whichever leg finishes last wins.
 - **Who is notified** — [`app/services/manifests/submit_port_in.rb`](../../app/services/manifests/submit_port_in.rb):
   capture-report verifiers when there are reports to verify, and Jetty Managers as soon as a commercial
-  Port-In is submitted (they never wait for DoFi verification), nobody for a skipped small-scale manifest.
+  Port-In is submitted (they never wait for DoFi verification), nobody for a small-scale manifest.
+- **Which reports need verification** — [`CaptureReports::Create`](../../app/services/capture_reports/create.rb)
+  verifies a small-scale report right after saving it, so it never reaches a DoFi Officer. `CaptureReport#editable?`
+  keeps it editable until the manifest completes; a commercial report is final once verified.
 - **A report is either skipped or submitted, never both** — enforced by model validations, so no write
   path can bypass it: [`Manifest::CaptureReportState`](../../app/models/concerns/manifest/capture_report_state.rb) refuses `capture_report_skipped` once
   reports exist, and [`CaptureReport`](../../app/models/capture_report.rb) refuses creation once skipped.
