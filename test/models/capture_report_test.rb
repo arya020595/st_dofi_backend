@@ -22,6 +22,13 @@ class CaptureReportTest < ActiveSupport::TestCase
     assert_predicate report.reload, :verified?
   end
 
+  test "coordinate_format only accepts dd or dms" do
+    report = build(:capture_report, coordinate_format: "utm")
+
+    assert_not report.valid?
+    assert_equal ["Coordinate format is not included in the list"], report.errors.full_messages
+  end
+
   test "cannot be created once the manifest's capture report was skipped" do
     report = build(:capture_report, manifest: create(:manifest, capture_report_skipped: true))
 
@@ -120,6 +127,7 @@ end
 #  capture_report_number  :string           not null
 #  capture_report_remarks :text
 #  capture_report_status  :string           default("pending_verification"), not null
+#  coordinate_format      :string           default("dd"), not null
 #  latitude               :decimal(10, 8)
 #  longitude              :decimal(11, 8)
 #  reviewed_at            :datetime
