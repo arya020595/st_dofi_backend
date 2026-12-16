@@ -6,7 +6,7 @@ class SmallScaleFullTimeFishermanFlowTest < ActionDispatch::IntegrationTest
 
     fisherman_permissions = %w[manifests.view manifests.list manifests.create manifests.update
                                capture_reports.view capture_reports.list
-                               capture_reports.create].map do |code|
+                               capture_reports.create capture_reports.update].map do |code|
       Permission.find_or_create_by!(code: code) { |p| p.name = code }
     end
     officer_permissions = %w[company_profiles.view company_profiles.create companies_vessel_approvals.view
@@ -84,29 +84,41 @@ class SmallScaleFullTimeFishermanFlowTest < ActionDispatch::IntegrationTest
 
     assert_equal %w[submitted at_sea], [data["port_out_status"], data["manifest_status"]]
 
-    # 8. Fisherman submits a capture report while at sea.
+    # 8. Fisherman submits a capture report while at sea. It needs no DoFi verification, so it is verified right
+    # away, yet the app still adds the gear and the catch to it in follow-up requests.
     post "/api/v1/fisherman/manifests/#{manifest_id}/capture_reports", params: { capture_report: {} },
                                                                        headers: fisherman_headers, as: :json
 
     assert_response :created
-    capture_report_id = response.parsed_body.dig("data", "id")
+    report_path = "/api/v1/fisherman/manifests/#{manifest_id}/capture_reports/#{response.parsed_body.dig('data', 'id')}"
 
-    # 9. Port-in: small-scale again skips Jetty approval, but capture verification still needs to
-    # complete before the manifest closes.
+    assert_equal ["verified", nil], response.parsed_body["data"].values_at("capture_report_status", "reviewed_by")
+
+    post "#{report_path}/fishing_gear_details", params: { fishing_gear_detail: { quantity: 1 } },
+                                                headers: fisherman_headers, as: :json
+
+    assert_response :created
+    catch_row = { id: SecureRandom.uuid, fishing_gear_detail_id: response.parsed_body.dig("data", "id"),
+                  dictionary_id: create(:dictionary).id, price_per_kg: 4, amount_captured_kg: 10 }
+    post "#{report_path}/fish_capture_details/bulk_sync", params: { captures: [catch_row] },
+                                                          headers: fisherman_headers, as: :json
+
+    assert_response :ok
+    assert FishCaptureDetail.exists?(catch_row[:id])
+
+    # 9. Port-in: no Jetty approval and no verification left, so the manifest completes on submission.
     post "/api/v1/fisherman/manifests/#{manifest_id}/submit_port_in", headers: fisherman_headers
 
     assert_response :ok
     data = response.parsed_body["data"]
 
-    assert_equal %w[submitted capture_report_submitted], [data["port_in_status"], data["manifest_status"]]
+    assert_equal %w[submitted completed], [data["port_in_status"], data["manifest_status"]]
+    assert_equal "verified", data["capture_report_overview_status"]
 
-    # 10. DoFi Officer verifies the capture report — the manifest auto-completes once every report
-    # on it is verified, with no separate Jetty port-in approval for small-scale.
-    post "/api/v1/admin/manifests/#{manifest_id}/capture_reports/#{capture_report_id}/verify", headers: @officer_headers
+    # 10. The report is final now.
+    patch report_path, params: { capture_report: { zone_area: "Changed" } }, headers: fisherman_headers, as: :json
 
-    assert_response :ok
-
-    assert_equal "completed", Manifest.find(manifest_id).manifest_status
+    assert_response :unprocessable_content
   end
 
   test "a small-scale part-time fisherman maps to the small_scale_part_time category" do

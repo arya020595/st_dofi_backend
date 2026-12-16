@@ -178,10 +178,10 @@ class ManifestCompletionTest < ActiveSupport::TestCase
     end
   end
 
-  test "small-scale completion increments usage_value after final capture report verification" do
+  test "small-scale completion on port-in submission increments usage_value" do
     manifest = create(:manifest, :small_scale)
     Manifests::SubmitPortOut.call(manifest, actor: nil).value!
-    report = create(:capture_report, manifest: manifest)
+    report = CaptureReports::Create.call(manifest, {}).value!
     company_gear = create(:companies_fishing_gear, :approved,
                           company_profile: manifest.company_profile,
                           companies_vessel: manifest.companies_vessel,
@@ -189,7 +189,6 @@ class ManifestCompletionTest < ActiveSupport::TestCase
     create(:fishing_gear_detail, capture_report: report, companies_fishing_gear: company_gear, quantity: 4)
 
     Manifests::SubmitPortIn.call(manifest, actor: nil).value!
-    CaptureReports::Verify.call(report, actor: nil).value!
 
     assert_equal "completed", manifest.reload.manifest_status
     assert_equal BigDecimal("4"), company_gear.reload.usage_value
