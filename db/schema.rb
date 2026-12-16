@@ -79,6 +79,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_110000) do
     t.datetime "updated_at", null: false
     t.string "zone_area"
     t.uuid "zone_id"
+    t.string "coordinate_format", default: "dd", null: false
     t.index ["capture_report_number"], name: "index_capture_reports_on_number", unique: true
     t.index ["capture_report_status"], name: "index_capture_reports_on_capture_report_status"
     t.index ["manifest_id"], name: "index_capture_reports_on_manifest_id"

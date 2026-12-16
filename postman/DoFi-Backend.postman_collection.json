@@ -10952,7 +10952,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"capture_report\": {\n    \"zone_area\": \"Zone 2 Keatas\"\n  }\n}",
+              "raw": "{\n  \"capture_report\": {\n    \"zone_area\": \"Zone 2 Keatas\",\n    \"latitude\": \"4.94550000\",\n    \"longitude\": \"114.94600000\",\n    \"coordinate_format\": \"dms\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

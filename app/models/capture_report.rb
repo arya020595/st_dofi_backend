@@ -4,6 +4,7 @@ class CaptureReport < ApplicationRecord
 
   ALLOWED_PHOTO_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_PHOTO_SIZE = 5.megabytes
+  COORDINATE_FORMATS = %w[dd dms].freeze
 
   belongs_to :manifest
   belongs_to :zone, optional: true
@@ -23,6 +24,9 @@ class CaptureReport < ApplicationRecord
   # Checked only when just submitted, so an older out-of-range report can still be reviewed.
   validates :latitude, numericality: { in: -90..90 }, allow_nil: true, if: :latitude_came_from_user?
   validates :longitude, numericality: { in: -180..180 }, allow_nil: true, if: :longitude_came_from_user?
+
+  # Only which input mode the form reopens in; latitude/longitude are decimal degrees either way.
+  validates :coordinate_format, inclusion: { in: COORDINATE_FORMATS }
 
   # preload, not with_attached_photo: that one uses `includes`, which turns into a JOIN as soon as a policy scope
   # joins manifests, and the join through variant records fails against the uuid record_id column.
@@ -100,6 +104,7 @@ end
 #  capture_report_number  :string           not null
 #  capture_report_remarks :text
 #  capture_report_status  :string           default("pending_verification"), not null
+#  coordinate_format      :string           default("dd"), not null
 #  latitude               :decimal(10, 8)
 #  longitude              :decimal(11, 8)
 #  reviewed_at            :datetime
