@@ -19,6 +19,11 @@ class CaptureReport < ApplicationRecord
   validate :manifest_not_skipped, on: :create
   validate :photo_type_and_size, if: -> { photo.attached? }
 
+  # Decimal degrees only. Without this, a DMS string ("4° 56' 43.8\" N") is silently cast to its degrees (4.0).
+  # Checked only when just submitted, so an older out-of-range report can still be reviewed.
+  validates :latitude, numericality: { in: -90..90 }, allow_nil: true, if: :latitude_came_from_user?
+  validates :longitude, numericality: { in: -180..180 }, allow_nil: true, if: :longitude_came_from_user?
+
   # preload, not with_attached_photo: that one uses `includes`, which turns into a JOIN as soon as a policy scope
   # joins manifests, and the join through variant records fails against the uuid record_id column.
   scope :with_photo, -> { preload(photo_attachment: :blob) }

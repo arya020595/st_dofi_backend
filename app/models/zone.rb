@@ -4,8 +4,8 @@ class Zone < ApplicationRecord
   validates :name, presence: true
   validates :start_range, presence: true
   validates :end_range, presence: true
-  validates :start_range, numericality: { only_integer: true }
-  validates :end_range, numericality: { only_integer: true }
+  validates :start_range, numericality: true
+  validates :end_range, numericality: true
 
   def self.ransackable_attributes(_auth_object = nil)
     %w[id name start_range end_range discarded_at created_at updated_at]
@@ -23,9 +23,9 @@ end
 #
 #  id           :uuid             not null, primary key
 #  discarded_at :datetime
-#  end_range    :integer
+#  end_range    :decimal(8, 2)
 #  name         :string           not null
-#  start_range  :integer
+#  start_range  :decimal(8, 2)
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #

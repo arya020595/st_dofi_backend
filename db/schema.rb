@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -449,6 +449,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
     t.string "zone_area"
     t.uuid "zone_id"
     t.string "zone_name"
+    t.text "port_out_remarks"
+    t.boolean "vms_tracking", default: false, null: false
     t.index ["captain_crew_id"], name: "index_manifests_on_captain_crew_id"
     t.index ["capture_report_skipped"], name: "index_manifests_on_capture_report_skipped"
     t.index ["companies_vessel_id"], name: "index_manifests_on_companies_vessel_id"
@@ -612,9 +614,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
   create_table "zones", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "discarded_at"
-    t.integer "end_range"
+    t.decimal "end_range", precision: 8, scale: 2
     t.string "name", null: false
-    t.integer "start_range"
+    t.decimal "start_range", precision: 8, scale: 2
     t.datetime "updated_at", null: false
     t.index ["discarded_at"], name: "index_zones_on_discarded_at"
   end

@@ -36,6 +36,24 @@ module Api
           assert_response :created
         end
 
+        test "create accepts a fractional range and returns it as numbers" do
+          post "/api/v1/admin/master_data/zones",
+               params: { zone: { name: "New Zone", start_range: 2.5, end_range: 12.75 } },
+               headers: @headers, as: :json
+
+          assert_response :created
+          assert_equal [2.5, 12.75], response.parsed_body["data"].values_at("start_range", "end_range")
+        end
+
+        test "create rejects a non-numeric range" do
+          post "/api/v1/admin/master_data/zones",
+               params: { zone: { name: "New Zone", start_range: "3 Nm", end_range: 12 } },
+               headers: @headers, as: :json
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Start range is not a number"
+        end
+
         test "update modifies the zone" do
           patch "/api/v1/admin/master_data/zones/#{@zone.id}",
                 params: { zone: { name: "Renamed Zone" } },
