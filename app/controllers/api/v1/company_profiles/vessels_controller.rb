@@ -25,7 +25,7 @@ module Api
         def create
           authorize CompaniesVessel, policy_class: CompanyProfilePolicy
 
-          case CompaniesVessels::Create.call(@company_profile, vessel_params)
+          case CompaniesVessels::Create.call(@company_profile, vessel_params, actor: current_user)
           in Success(vessel)
             render json: { status: "success", data: CompaniesVesselBlueprint.render_as_hash(vessel) }, status: :created
           in Failure(vessel)
@@ -36,7 +36,7 @@ module Api
         def update
           authorize @vessel, policy_class: CompanyProfilePolicy
 
-          case CompaniesVessels::Update.call(@vessel, vessel_params)
+          case CompaniesVessels::Update.call(@vessel, vessel_params, actor: current_user)
           in Success(vessel)
             render json: { status: "success", data: CompaniesVesselBlueprint.render_as_hash(vessel) }
           in Failure(vessel)

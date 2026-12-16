@@ -19,7 +19,7 @@ module Api
         def create
           authorize CompaniesDocument, policy_class: CompanyProfilePolicy
 
-          case CompaniesDocuments::Create.call(@company_profile, document_params)
+          case CompaniesDocuments::Create.call(@company_profile, document_params, actor: current_user)
           in Success(document)
             render json: { status: "success", data: CompaniesDocumentBlueprint.render_as_hash(document) },
                    status: :created
@@ -31,7 +31,8 @@ module Api
         def update
           authorize @document, policy_class: CompanyProfilePolicy
 
-          case CompaniesDocuments::Update.call(@document, params.expect(document: %i[file])[:file])
+          case CompaniesDocuments::Update.call(@document, params.expect(document: %i[file])[:file],
+                                               actor: current_user)
           in Success(document)
             render json: { status: "success", data: CompaniesDocumentBlueprint.render_as_hash(document) }
           in Failure(document)

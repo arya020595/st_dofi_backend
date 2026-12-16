@@ -71,7 +71,7 @@ This is the only part you edit. It is a nested array of section, then resource, 
 ```ruby
 { key: "manifest", label: "Manifest", resources: [
   { key: "manifest_approvals", label: "Manifest Approvals",
-    dofi_officer: %w[list view approve request_amendment],
+    dofi_officer: %w[list view approve request_amendment notify],
     action_labels: { "approve" => "Approval Port In/Port Out",
                      "request_amendment" => "Amendment Port In/Port Out" } }
 ] }
@@ -86,6 +86,9 @@ This is the only part you edit. It is a nested array of section, then resource, 
 | `label` | resource | Resource row label, rendered as `resource_label` |
 | `shared` / `dofi_officer` / `fisherman` | resource | Ordered actions available to that platform. An action appears under exactly one key. |
 | `action_labels` | resource | Optional `{ action => display name }` override. The default is `action.titleize` (`request_amendment` becomes "Request Amendment"). |
+
+The `notify` action is the one action that opens nothing. It decides which roles are notified when something in that
+resource needs a review; see [notifications.md](../api/notifications.md#who-receives-what).
 
 ### 3.2 `ENTRIES`: one frozen Hash per code
 

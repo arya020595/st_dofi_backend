@@ -1,8 +1,12 @@
 module Notifications
   class ManifestPublisher
+    # event => [recipients, title, message]. Recipients are either :fishermen or the Notify permission that subscribes
+    # an officer role.
     EVENTS = {
       port_out_review_required: [
-        :port_out_approvers, "Port-Out Approval Required", "Manifest %<number>s is waiting for Port-Out approval."
+        "manifest_approvals.notify",
+        "Port-Out Approval Required",
+        "Manifest %<number>s is waiting for Port-Out approval."
       ],
       port_out_approved: [
         :fishermen, "Port-Out Approved", "Manifest %<number>s has been approved for Port-Out."
@@ -11,10 +15,12 @@ module Notifications
         :fishermen, "Port-Out Amendment Required", "Manifest %<number>s requires a Port-Out amendment."
       ],
       port_out_resubmitted: [
-        :port_out_approvers, "Port-Out Resubmitted", "Manifest %<number>s has been resubmitted for Port-Out approval."
+        "manifest_approvals.notify",
+        "Port-Out Resubmitted",
+        "Manifest %<number>s has been resubmitted for Port-Out approval."
       ],
       capture_report_review_required: [
-        :capture_verifiers,
+        "capture_report_verifications.notify",
         "Capture Report Review Required",
         "Manifest %<number>s has Capture Reports awaiting verification."
       ],
@@ -27,12 +33,14 @@ module Notifications
         "A Capture Report for manifest %<number>s requires amendment."
       ],
       capture_report_resubmitted: [
-        :capture_verifiers,
+        "capture_report_verifications.notify",
         "Capture Report Resubmitted",
         "A Capture Report for manifest %<number>s has been resubmitted for verification."
       ],
       port_in_review_required: [
-        :port_in_approvers, "Port-In Approval Required", "Manifest %<number>s is ready for Port-In approval."
+        "manifest_approvals.notify",
+        "Port-In Approval Required",
+        "Manifest %<number>s is ready for Port-In approval."
       ],
       port_in_approved: [
         :fishermen, "Port-In Approved", "Manifest %<number>s has been approved for Port-In."
@@ -41,11 +49,12 @@ module Notifications
         :fishermen, "Port-In Amendment Required", "Manifest %<number>s requires a Port-In amendment."
       ],
       port_in_resubmitted: [
-        :port_in_approvers, "Port-In Resubmitted", "Manifest %<number>s has been resubmitted for Port-In approval."
+        "manifest_approvals.notify",
+        "Port-In Resubmitted",
+        "Manifest %<number>s has been resubmitted for Port-In approval."
       ]
     }.freeze
 
-    def self.call(...) = new.call(...)
     def self.enqueue(...) = new.enqueue(...)
 
     def initialize(error_reporter: Rails.error)
@@ -54,8 +63,8 @@ module Notifications
 
     # Called inside the Manifest lock: snapshot now, send only after the outermost commit.
     def enqueue(event:, manifest:, capture_report: nil)
-      recipient_group, title, message_template = EVENTS.fetch(event.to_sym)
-      user_ids = recipients_for(recipient_group, manifest).pluck(:id)
+      recipients, title, message_template = EVENTS.fetch(event.to_sym)
+      user_ids = recipients_for(recipients, manifest).pluck(:id)
       attributes = notification_attributes(event, manifest, title, message_template, capture_report)
       manifest_id = manifest.id
       ActiveRecord.after_all_transactions_commit do
@@ -64,26 +73,14 @@ module Notifications
       end
     end
 
-    def call(event:, manifest:, capture_report: nil)
-      recipient_group, title, message_template = EVENTS.fetch(event.to_sym)
-      PublishToUsers.call(
-        users: recipients_for(recipient_group, manifest),
-        attributes: notification_attributes(event, manifest, title, message_template, capture_report),
-        resource: manifest
-      )
-    end
-
     private
 
     attr_reader :error_reporter
 
-    def recipients_for(recipient_group, manifest)
-      case recipient_group
-      when :port_out_approvers then ManifestRecipients.port_out_approvers_for(manifest)
-      when :port_in_approvers then ManifestRecipients.port_in_approvers_for(manifest)
-      when :capture_verifiers then ManifestRecipients.capture_verifiers_for(manifest)
-      when :fishermen then ManifestRecipients.fishermen_for(manifest)
-      end
+    def recipients_for(recipients, manifest)
+      return OfficerRecipients.call(recipients) unless recipients == :fishermen
+
+      FishermanRecipients.call(company_profile_id: manifest.company_profile_id, creator_id: manifest.created_by_id)
     end
 
     def notification_attributes(event, manifest, title, message_template, capture_report)
