@@ -33,6 +33,41 @@ class Notifications::ProfilingPublisherTest < ActiveSupport::TestCase
                  owner.notifications.find_by!(resource_type: "CompaniesVessel", resource_id: vessel.id).message
   end
 
+  # event => [factory, permission that subscribes a role to it]
+  REVIEW_EVENTS = {
+    vessel_review_required: [:companies_vessel, "companies_vessel_approvals.notify"],
+    fishing_gear_review_required: [:companies_fishing_gear, "companies_vessel_approvals.notify"],
+    crew_review_required: [:companies_crew, "companies_crew_approvals.notify"],
+    document_review_required: [:companies_document, "companies_document_approvals.notify"]
+  }.freeze
+
+  REVIEW_EVENTS.each do |event, (factory, permission_code)|
+    test "#{event} goes only to officers whose role has #{permission_code}" do
+      resource = create(factory)
+      reviewer = create_admin_recipient(permission_code)
+      create_admin_recipient(permission_code.sub("notify", "approve"))
+      create_admin_recipient("manifest_approvals.notify")
+      create_fisherman_recipient(resource.company_profile, default_owner: true)
+
+      Notifications::ProfilingPublisher.call(event:, resource:)
+
+      assert_equal [[reviewer.id, "profiling.#{event}", resource.id]],
+                   Notification.pluck(:user_id, :notification_type, :resource_id)
+    end
+  end
+
+  test "a review notification names the company, or the profile number when there is none" do
+    reviewer = create_admin_recipient("companies_crew_approvals.notify")
+    crew = create(:companies_crew, crew_name: "Ali")
+    crew.company_profile.company_name = "ABC Sdn Bhd"
+    Notifications::ProfilingPublisher.call(event: :crew_review_required, resource: crew)
+    crew.company_profile.assign_attributes(company_name: nil, profile_number: "PRF-1")
+    Notifications::ProfilingPublisher.call(event: :crew_review_required, resource: crew)
+
+    assert_equal ["Crew Ali (ABC Sdn Bhd) is waiting for approval.", "Crew Ali (PRF-1) is waiting for approval."],
+                 reviewer.notifications.order(:created_at).pluck(:message)
+  end
+
   private
 
   def create_fisherman_recipient(company_profile, default_owner: false)

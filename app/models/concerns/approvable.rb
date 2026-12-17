@@ -28,7 +28,8 @@ module Approvable
   # Called after an owner edits an approvable record's own data (not the approval action itself) —
   # moves it back to pending so the officer reviews the new values, rather than leaving stale
   # approved/amendment_required data on record that no longer reflects what was submitted. A no-op
-  # when already pending, so Update services can call this unconditionally after every edit.
+  # when already pending, so Update services can call this unconditionally after every edit. Returns
+  # true only when the record went back to review, i.e. when its reviewers have something new to look at.
   def revert_to_pending_for_edit!
     resubmit! if may_resubmit?
   end

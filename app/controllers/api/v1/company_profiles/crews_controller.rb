@@ -24,7 +24,7 @@ module Api
         def create
           authorize CompaniesCrew, policy_class: CompanyProfilePolicy
 
-          case CompaniesCrews::Create.call(@company_profile, crew_params)
+          case CompaniesCrews::Create.call(@company_profile, crew_params, actor: current_user)
           in Success(crew)
             render json: { status: "success", data: CompaniesCrewBlueprint.render_as_hash(crew) }, status: :created
           in Failure(crew)
@@ -35,7 +35,7 @@ module Api
         def update
           authorize @crew, policy_class: CompanyProfilePolicy
 
-          case CompaniesCrews::Update.call(@crew, crew_params)
+          case CompaniesCrews::Update.call(@crew, crew_params, actor: current_user)
           in Success(crew)
             render json: { status: "success", data: CompaniesCrewBlueprint.render_as_hash(crew) }
           in Failure(crew)

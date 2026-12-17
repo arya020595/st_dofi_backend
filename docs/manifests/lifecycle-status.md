@@ -176,7 +176,9 @@ Report one.
 `from_state`, `to_state`, `changed_by`, `remarks`). It is automatic (`HasManifestHistory`), because an audit trail must
 never depend on a caller remembering it. The cascaded manifest-status rows carry the actor of the step that caused them.
 
-**Notifications** (`Notifications::ManifestPublisher`, enqueued by the per-action services after the outermost transaction commits):
+**Notifications** (`Notifications::ManifestPublisher`, enqueued by the per-action services after the outermost transaction commits).
+"Approvers" and "verifiers" here are the active officers whose role has `manifest_approvals.notify` and
+`capture_report_verifications.notify`; see [notifications.md](../api/notifications.md#who-receives-what):
 
 | Event | Sent to | When |
 |---|---|---|

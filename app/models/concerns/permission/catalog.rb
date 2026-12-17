@@ -8,13 +8,16 @@ module Permission::Catalog
   # optional :action_labels overrides an action's display name (the default is action.titleize).
   #
   #   {
-  #     key: "manifest", label: "Manifest",                              # section
+  #     key: "manifest", label: "Manifest",                                 # section
   #     resources: [
-  #       { key: "manifest_approvals", label: "Manifest Approvals",     # resource = code prefix
-  #         dofi_officer: %w[list view approve request_amendment],       # platform key => actions
+  #       { key: "manifest_approvals", label: "Manifest Approvals",         # resource = code prefix
+  #         dofi_officer: %w[list view approve request_amendment notify],    # platform key => actions
   #         action_labels: { "approve" => "Approval Port In/Port Out" } }
   #     ]
   #   }
+  #
+  # A resource's `notify` action opens nothing: it alone decides which officer roles are notified when something in
+  # that resource needs a review (Notifications::OfficerRecipients).
   SECTIONS = [
     { key: "dashboard", label: "Dashboard", resources: [
       { key: "dashboard", label: "Dashboard", shared: %w[list] }
@@ -23,22 +26,22 @@ module Permission::Catalog
       { key: "manifests", label: "Manifests",
         fisherman: %w[list view create update delete] },
       { key: "manifest_approvals", label: "Manifest Approvals",
-        dofi_officer: %w[list view approve request_amendment],
+        dofi_officer: %w[list view approve request_amendment notify],
         action_labels: { "approve" => "Approval Port In/Port Out",
                          "request_amendment" => "Amendment Port In/Port Out" } },
       { key: "capture_reports", label: "Capture Reports", fisherman: %w[list view create update delete] },
       { key: "capture_report_verifications", label: "Capture Report Verifications",
-        dofi_officer: %w[list view request_amendment verify] }
+        dofi_officer: %w[list view request_amendment verify notify] }
     ] },
     { key: "profiling", label: "Profiling", resources: [
       { key: "company_profiles", label: "Company Profiles",
         dofi_officer: %w[list view create update delete] },
       { key: "companies_vessel_approvals", label: "Vessel & Fishing Gear Approvals",
-        dofi_officer: %w[list view approve request_amendment] },
+        dofi_officer: %w[list view approve request_amendment notify] },
       { key: "companies_crew_approvals", label: "Crew Approvals",
-        dofi_officer: %w[list view approve request_amendment] },
+        dofi_officer: %w[list view approve request_amendment notify] },
       { key: "companies_document_approvals", label: "Document Approvals",
-        dofi_officer: %w[list view approve request_amendment] },
+        dofi_officer: %w[list view approve request_amendment notify] },
       { key: "rocbn_companies", label: "ROCBN Company Lookup", dofi_officer: %w[list view] }
     ] },
     { key: "dictionary", label: "Dictionary", resources: [

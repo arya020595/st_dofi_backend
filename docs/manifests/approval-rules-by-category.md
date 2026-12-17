@@ -32,6 +32,8 @@ Statuses, diagrams and the completion rules in full: [lifecycle-status.md](lifec
 - **Who is notified** — [`app/services/manifests/submit_port_in.rb`](../../app/services/manifests/submit_port_in.rb):
   capture-report verifiers when there are reports to verify, and Jetty Managers as soon as a commercial
   Port-In is submitted (they never wait for DoFi verification), nobody for a small-scale manifest.
+  Which roles that reaches is the `Notify` checkbox of each role; see
+  [notifications.md](../api/notifications.md#who-receives-what).
 - **Which reports need verification** — [`CaptureReports::Create`](../../app/services/capture_reports/create.rb)
   verifies a small-scale report right after saving it, so it never reaches a DoFi Officer. `CaptureReport#editable?`
   keeps it editable until the manifest completes; a commercial report is final once verified.

@@ -2,6 +2,7 @@ class ManifestApprovalPolicy < ApplicationPolicy
   def tab_counts? = index?
   def approve? = permitted?("approve")
   def request_amendment? = permitted?("request_amendment")
+  def notify? = permitted?("notify")
 
   class Scope < ApplicationPolicy::Scope
     # Jetty Managers see Commercial and Small-Scale (Company) manifests only; individual Full-Time/Part-Time

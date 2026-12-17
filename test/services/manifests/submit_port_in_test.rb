@@ -10,8 +10,8 @@ module Manifests
 
     setup do
       @actor = create(:user)
-      @approver = create_admin_recipient("manifest_approvals.approve")
-      @verifier = create_admin_recipient("capture_report_verifications.verify")
+      @approver = create_admin_recipient("manifest_approvals.notify")
+      @verifier = create_admin_recipient("capture_report_verifications.notify")
     end
 
     test "commercial skipped manifest notifies jetty approvers, not capture verifiers" do
