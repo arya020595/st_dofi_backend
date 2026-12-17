@@ -7,4 +7,9 @@ class CompaniesCrewBlueprint < Blueprinter::Base
          :approval_status, :amendment_remarks, :company_profile_id, :discarded_at, :created_at, :updated_at
 
   association :position, blueprint: PositionBlueprint
+
+  # The fisherman's Port-Out pickers. `at_sea` rows are listed but can't be selected; see Manifests::CheckAvailability.
+  view :picker do
+    field(:at_sea) { |crew, options| options.fetch(:at_sea_ids).include?(crew.id) }
+  end
 end

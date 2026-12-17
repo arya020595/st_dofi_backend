@@ -33,10 +33,10 @@ module Manifests
       raise ActiveRecord::RecordInvalid, manifest
     end
 
-    # All registered crew details come from the approved master record.
+    # All registered crew details come from the approved master record, and only of the manifest's own company.
     def snapshot_from_companies_crew(manifest, entry)
       entry = entry.to_h.with_indifferent_access
-      crew = CompaniesCrew.kept.approved.find(entry[:companies_crew_id])
+      crew = manifest.company_profile.companies_crews.kept.approved.find(entry[:companies_crew_id])
       manifest.crew_manifests.create!(master_snapshot(crew))
     end
 

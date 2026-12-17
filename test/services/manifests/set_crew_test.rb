@@ -111,6 +111,13 @@ module Manifests
       assert_equal [second_crew.id], manifest.crew_manifests.pluck(:companies_crew_id)
     end
 
+    test "rejects a crew member of another company" do
+      manifest = create(:manifest)
+      stranger = create(:companies_crew, :approved)
+
+      assert_raises(ActiveRecord::RecordNotFound) { SetCrew.call(manifest, crew_ids: [stranger.id]) }
+    end
+
     test "crew manifest blueprint falls back to the companies_crew position name for legacy bad snapshots" do
       manifest = create(:manifest)
       position = create(:position, name: "Deckhand", category: "Fisherman")

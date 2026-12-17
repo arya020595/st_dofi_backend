@@ -10320,7 +10320,7 @@
                 }
               ]
             },
-            "description": "Manifest vessel picker (`GET /api/v1/fisherman/vessels`). The company is derived from the logged-in fisherman; no company_profile_id is accepted. Only approved, non-deleted vessels are returned. Use the selected id as `companies_vessel_id`. For `support_vessel_ids`, select only records with category `support_vessel` (maximum three)."
+            "description": "Manifest vessel picker (`GET /api/v1/fisherman/vessels`). The company is derived from the logged-in fisherman; no company_profile_id is accepted. Only approved, non-deleted vessels are returned. Use the selected id as `companies_vessel_id`. For `support_vessel_ids`, select only records with category `support_vessel` (maximum three). Each row has `at_sea`: `true` means it is on a trip that has not ported in yet, so show it disabled; submitting or approving a Port-Out with it returns 422."
           },
           "event": [
             {
@@ -10328,7 +10328,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Every row says whether it is at sea', () => pm.response.json().data.forEach((row) => pm.expect(row.at_sea).to.be.a('boolean')));"
                 ]
               }
             }
@@ -10371,7 +10372,7 @@
                 }
               ]
             },
-            "description": "Manifest captain picker (`GET /api/v1/fisherman/captains`). Captain is no longer a separate resource — this now returns the company's approved `CompaniesCrew` records whose position is \"Boat Captain\" (see List Positions (Fisherman) above). The company is derived from the logged-in fisherman. Use the selected `id` as `captain_crew_id`, not `companies_captain_id`."
+            "description": "Manifest captain picker (`GET /api/v1/fisherman/captains`). Captain is no longer a separate resource — this now returns the company's approved `CompaniesCrew` records whose position is \"Boat Captain\" (see List Positions (Fisherman) above). The company is derived from the logged-in fisherman. Use the selected `id` as `captain_crew_id`, not `companies_captain_id`. Each row has `at_sea`: `true` means it is on a trip that has not ported in yet, so show it disabled; submitting or approving a Port-Out with it returns 422."
           },
           "event": [
             {
@@ -10379,7 +10380,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Every row says whether it is at sea', () => pm.response.json().data.forEach((row) => pm.expect(row.at_sea).to.be.a('boolean')));"
                 ]
               }
             }
@@ -10422,7 +10424,7 @@
                 }
               ]
             },
-            "description": "Manifest crew picker (`GET /api/v1/fisherman/crews`). The company is derived from the logged-in fisherman; only approved, non-deleted crew are returned. Send their IDs in `manifest.crew_ids`."
+            "description": "Manifest crew picker (`GET /api/v1/fisherman/crews`). The company is derived from the logged-in fisherman; only approved, non-deleted crew are returned. Send their IDs in `manifest.crew_ids`. Each row has `at_sea`: `true` means it is on a trip that has not ported in yet, so show it disabled; submitting or approving a Port-Out with it returns 422."
           },
           "event": [
             {
@@ -10430,7 +10432,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Every row says whether it is at sea', () => pm.response.json().data.forEach((row) => pm.expect(row.at_sea).to.be.a('boolean')));"
                 ]
               }
             }
