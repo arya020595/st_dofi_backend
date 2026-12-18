@@ -39,3 +39,23 @@ Registered manifest crew are selected using `crew_ids`. The backend copies emplo
 visa expiry date and other identity fields from the approved profiling record into the manifest snapshot.
 `registered_crew` also accepts a `companies_crew_id` without per-trip overrides; `ad_hoc_crew` supplies its own
 details. PVV requires passport number and visa expiry date. Passport expiry is not collected by this flow.
+
+## Crew already at sea
+
+`GET /api/v1/fisherman/crews`, `/captains` and `/vessels` return `at_sea` (boolean) on every row. `true` means the crew
+member or vessel is on a trip that has not ported in yet: show it disabled. Rows are never left out of the list. A draft
+saved earlier may already contain someone who is now at sea, so the fisherman must still be able to remove them.
+
+`submit_port_out`, `resubmit_port_out` and the Jetty Manager's `approve_port_out` enforce it with HTTP 422:
+
+```json
+{
+  "status": "fail",
+  "errors": [
+    "Crew still at sea until their vessel ports in: Jefri bin Osman",
+    "Vessels still at sea until they port in: Sinar Bahari 1"
+  ]
+}
+```
+
+The rule in full: [lifecycle-status.md](../manifests/lifecycle-status.md#crew-and-vessels-at-sea).

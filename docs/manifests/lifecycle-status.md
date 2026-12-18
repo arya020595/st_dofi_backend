@@ -154,6 +154,31 @@ The rules are executable in [`test/models/manifest_completion_rules_test.rb`](..
 Who has to
 approve what per fisherman category: [approval-rules-by-category.md](approval-rules-by-category.md).
 
+## Crew and vessels at sea
+
+A company may have several vessels out at once, but a crew member, captain, vessel or support vessel that is out on one
+trip cannot join another Port-Out until that trip ports in.
+
+| | Commercial | Small-scale |
+|---|---|---|
+| Locked from | Port-Out `approved` | Port-Out `submitted` |
+| Released at | Port-In `approved` | Port-In `submitted` |
+
+`Manifest.currently_out` is the one definition of "out". It reads the two leg statuses, not `manifest_status`, so crew
+stay locked while a commercial Port-In waits for the Jetty Manager and are released without waiting for Capture Report
+verification. Nothing is stored on the crew or vessel record.
+
+- **Checked by** `Manifests::CheckAvailability`, called by `SubmitPortOut`, `ResubmitPortOut` and `ApprovePortOut` before
+  they fire an event. Two pending requests may name the same crew; the second one to be approved is refused with a 422
+  naming who or what is still out, and the Jetty Manager can send it back for amendment.
+- **Not checked** when saving a draft (the next trip can be prepared early) or when correcting a trip during a Port-In or
+  Capture Report amendment.
+- **Shown by** `at_sea` on the `fisherman/crews`, `fisherman/captains` and `fisherman/vessels` pickers, from the same
+  queries (`Manifests::CrewAtSeaQuery`, `Manifests::VesselsAtSeaQuery`).
+- `ad_hoc_crew` rows have no profiling record, so they are not matched.
+- A trip that never ports in keeps its crew and vessels locked. List them with
+  `Manifest.currently_out.order(:port_out_datetime)`.
+
 ## Amendments
 
 Sending something back never creates a separate form. The reviewer's `remarks` are stored in a column, the
@@ -252,3 +277,6 @@ failures are reported through `Rails.error` with the event and Manifest ID, with
 business action. Persistence errors before commit still roll back the action. Queue delivery is separate from
 the business transaction and does not introduce a durable outbox, automatic retry or an exactly-once delivery
 guarantee.
+
+Two Port-Outs that share crew or a vessel are different manifests, so the Manifest lock does not order them.
+`Manifests::CheckAvailability` therefore also locks the company profile row, always after the Manifest row.

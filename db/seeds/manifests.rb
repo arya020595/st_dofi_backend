@@ -268,66 +268,6 @@ if manifest5.may_submit_port_out?
   Manifests::RequestAmendmentPortOut.call(manifest5, actor: admin, remarks: amendment).value!
 end
 
-# --- Manifest 6: Commercial, Port-In and Capture Report both pending ---------------------------------
-manifest6 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0006") do |m|
-  m.company_profile = commercial_profile
-  m.companies_vessel = vessel1
-  m.captain_crew = captain1
-  m.company_name = commercial_profile.company_name
-  m.vessel_boat_name = vessel1.vessel_name
-  m.vessel_boat_no = vessel1.boat_number
-  m.captain_name = captain1.crew_name
-  m.captain_ic_number = captain1.ic_number
-  m.fisherman_category = FISHERMAN_CATEGORY_BY_REGISTRATION_TYPE.fetch(commercial_profile.registration_type)
-  m.created_by = commercial_owner
-  m.port_out = serasa_port
-  m.port_out_area = serasa_port.port_name
-  m.port_out_datetime = 2.days.ago
-  m.zone = offshore_zone
-  m.zone_area = offshore_zone.name
-end
-
-if manifest6.crew_manifests.none?
-  crew_jefri = commercial_profile.companies_crews.approved.find_by!(ic_number: "01-789012")
-  manifest6.crew_manifests.create!(companies_crew: crew_jefri, crew_name: crew_jefri.crew_name,
-                                   ic_number: crew_jefri.ic_number, passport_number: crew_jefri.passport_number,
-                                   date_of_birth: crew_jefri.date_of_birth, position: crew_jefri.position.name,
-                                   nationality: crew_jefri.nationality)
-end
-
-if manifest6.may_submit_port_out?
-  Manifests::SubmitPortOut.call(manifest6, actor: commercial_owner).value!
-  Manifests::ApprovePortOut.call(manifest6, actor: admin).value!
-end
-
-if manifest6.capture_reports.none?
-  report6 = manifest6.capture_reports.create!(zone: offshore_zone, zone_area: offshore_zone.name,
-                                              latitude: 5.10, longitude: 115.10)
-  manifest6.create_manifest_expense!(fuel_litres: 150, fuel_bnd: 270.00, ice_litres: 50, ice_bnd: 38.00,
-                                     ration_bnd: 75.00)
-
-  trawler_gear6 = commercial_profile.companies_fishing_gears.approved
-                                    .find_by!(fishing_gear: FishingGear.find_by!(name: "Trawler"))
-  report6_gear_detail = report6.fishing_gear_details.create!(
-    companies_fishing_gear: trawler_gear6,
-    name: trawler_gear6.fishing_gear.name,
-    gear_type: trawler_gear6.fishing_gear.gear_type,
-    specification: trawler_gear6.fishing_gear.gear_specification,
-    quantity: 1
-  )
-
-  selar = Dictionary.find_by!(local_name: "Ikan Selar")
-  report6.fish_capture_details.create!(dictionary: selar, local_name: selar.local_name,
-                                       scientific_name: selar.scientific_name, fish_type: selar.dictionary_group.name,
-                                       amount_captured_kg: 210.0, price_per_kg: 8.0, overall_total: 210.0 * 8.0,
-                                       synced_at: Time.current, fishing_gear_detail: report6_gear_detail)
-end
-
-if manifest6.may_submit_port_in?
-  manifest6.update!(port_in: mifl_port, port_in_area: mifl_port.port_name, port_in_datetime: 1.hour.ago)
-  Manifests::SubmitPortIn.call(manifest6, actor: commercial_owner).value!
-end
-
 # --- Manifest 7: Commercial, Port-In approved while Capture Report needs amendment ------------------
 manifest7 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0007") do |m|
   m.company_profile = commercial_profile
@@ -515,6 +455,68 @@ if manifest10.may_submit_port_in?
 end
 
 Manifests::ApprovePortIn.call(manifest10, actor: admin).value! if manifest10.may_approve_port_in?
+
+# --- Manifest 6: Commercial, Port-In and Capture Report both pending ---------------------------------
+# Seeded after 7 and 10 on purpose: it stays out, and its vessel and crew can't join another Port-Out until it is back
+# (see Manifests::CheckAvailability). The same rule keeps manifests 4 and 5 from being approved while this one is out.
+manifest6 = Manifest.find_or_create_by!(manifest_number: "DOF-SEED-0006") do |m|
+  m.company_profile = commercial_profile
+  m.companies_vessel = vessel1
+  m.captain_crew = captain1
+  m.company_name = commercial_profile.company_name
+  m.vessel_boat_name = vessel1.vessel_name
+  m.vessel_boat_no = vessel1.boat_number
+  m.captain_name = captain1.crew_name
+  m.captain_ic_number = captain1.ic_number
+  m.fisherman_category = FISHERMAN_CATEGORY_BY_REGISTRATION_TYPE.fetch(commercial_profile.registration_type)
+  m.created_by = commercial_owner
+  m.port_out = serasa_port
+  m.port_out_area = serasa_port.port_name
+  m.port_out_datetime = 2.days.ago
+  m.zone = offshore_zone
+  m.zone_area = offshore_zone.name
+end
+
+if manifest6.crew_manifests.none?
+  crew_jefri = commercial_profile.companies_crews.approved.find_by!(ic_number: "01-789012")
+  manifest6.crew_manifests.create!(companies_crew: crew_jefri, crew_name: crew_jefri.crew_name,
+                                   ic_number: crew_jefri.ic_number, passport_number: crew_jefri.passport_number,
+                                   date_of_birth: crew_jefri.date_of_birth, position: crew_jefri.position.name,
+                                   nationality: crew_jefri.nationality)
+end
+
+if manifest6.may_submit_port_out?
+  Manifests::SubmitPortOut.call(manifest6, actor: commercial_owner).value!
+  Manifests::ApprovePortOut.call(manifest6, actor: admin).value!
+end
+
+if manifest6.capture_reports.none?
+  report6 = manifest6.capture_reports.create!(zone: offshore_zone, zone_area: offshore_zone.name,
+                                              latitude: 5.10, longitude: 115.10)
+  manifest6.create_manifest_expense!(fuel_litres: 150, fuel_bnd: 270.00, ice_litres: 50, ice_bnd: 38.00,
+                                     ration_bnd: 75.00)
+
+  trawler_gear6 = commercial_profile.companies_fishing_gears.approved
+                                    .find_by!(fishing_gear: FishingGear.find_by!(name: "Trawler"))
+  report6_gear_detail = report6.fishing_gear_details.create!(
+    companies_fishing_gear: trawler_gear6,
+    name: trawler_gear6.fishing_gear.name,
+    gear_type: trawler_gear6.fishing_gear.gear_type,
+    specification: trawler_gear6.fishing_gear.gear_specification,
+    quantity: 1
+  )
+
+  selar = Dictionary.find_by!(local_name: "Ikan Selar")
+  report6.fish_capture_details.create!(dictionary: selar, local_name: selar.local_name,
+                                       scientific_name: selar.scientific_name, fish_type: selar.dictionary_group.name,
+                                       amount_captured_kg: 210.0, price_per_kg: 8.0, overall_total: 210.0 * 8.0,
+                                       synced_at: Time.current, fishing_gear_detail: report6_gear_detail)
+end
+
+if manifest6.may_submit_port_in?
+  manifest6.update!(port_in: mifl_port, port_in_area: mifl_port.port_name, port_in_datetime: 1.hour.ago)
+  Manifests::SubmitPortIn.call(manifest6, actor: commercial_owner).value!
+end
 
 # --- Manifest 11: Small - Scale (Part-Time), completes on Port-In submission -------------------------
 vessel11 = part_time_profile.companies_vessels.approved.order(:boat_number).first!
