@@ -4,7 +4,7 @@ module CompaniesVessels
 
     def self.call(...) = new.call(...)
 
-    def call(company_profile, attributes)
+    def call(company_profile, attributes, actor: nil)
       vessel = company_profile.companies_vessels.new(attributes)
 
       ActiveRecord::Base.transaction do
@@ -12,6 +12,7 @@ module CompaniesVessels
 
         CompanyProfiles::SyncWorkerQuota.call(company_profile)
         CompanyProfiles::SyncApprovalStatus.mark_pending!(company_profile)
+        Notifications::ProfilingPublisher.call(event: :vessel_review_required, resource: vessel) if actor&.fisherman?
       end
 
       Success(vessel)

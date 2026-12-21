@@ -241,6 +241,7 @@ end
 #  port_out_area                    :string
 #  port_out_datetime                :datetime
 #  port_out_name                    :string
+#  port_out_remarks                 :text
 #  port_out_status                  :string           default("draft"), not null
 #  skip_reason_name                 :string
 #  skip_reason_remarks              :text
@@ -248,6 +249,7 @@ end
 #  support_vessel_no                :string
 #  vessel_boat_name                 :string
 #  vessel_boat_no                   :string
+#  vms_tracking                     :boolean          default(FALSE), not null
 #  zone_area                        :string
 #  zone_name                        :string
 #  created_at                       :datetime         not null

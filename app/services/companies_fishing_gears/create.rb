@@ -4,7 +4,7 @@ module CompaniesFishingGears
 
     def self.call(...) = new.call(...)
 
-    def call(company_profile, vessel, attributes)
+    def call(company_profile, vessel, attributes, actor: nil)
       gear = company_profile.companies_fishing_gears.new(build_attributes(attributes, vessel))
 
       ActiveRecord::Base.transaction do
@@ -12,6 +12,9 @@ module CompaniesFishingGears
 
         vessel.revert_to_pending_for_edit!
         CompanyProfiles::SyncApprovalStatus.mark_pending!(company_profile)
+        if actor&.fisherman?
+          Notifications::ProfilingPublisher.call(event: :fishing_gear_review_required, resource: gear)
+        end
       end
 
       Success(gear)

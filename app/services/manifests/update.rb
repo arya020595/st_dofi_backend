@@ -1,6 +1,7 @@
 module Manifests
   class Update
     PORT_IN_FIELDS = %w[port_in_id port_in_datetime port_in_area].freeze
+    CREW_KEYS = %i[crew_ids ad_hoc_crew registered_crew].freeze
 
     include Dry::Monads[:result]
 
@@ -45,13 +46,14 @@ module Manifests
     end
 
     def set_crew!(manifest, attributes)
-      return unless attributes.key?(:crew_ids) || attributes.key?(:ad_hoc_crew)
+      return unless CREW_KEYS.any? { |key| attributes.key?(key) }
 
-      SetCrew.call(manifest, crew_ids: attributes[:crew_ids], ad_hoc_crew: attributes[:ad_hoc_crew])
+      SetCrew.call(manifest, crew_ids: attributes[:crew_ids], ad_hoc_crew: attributes[:ad_hoc_crew],
+                             registered_crew: attributes[:registered_crew])
     end
 
     def attributes_for_update(manifest, attributes, company_profile)
-      update_attributes = attributes.except(:crew_ids, :ad_hoc_crew, :support_vessel_id, :support_vessel_ids,
+      update_attributes = attributes.except(*CREW_KEYS, :support_vessel_id, :support_vessel_ids,
                                             :has_support_vessel)
       update_port_snapshot!(update_attributes)
       update_zone_snapshot!(update_attributes)

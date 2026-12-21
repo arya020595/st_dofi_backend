@@ -63,6 +63,36 @@ module Api
 
           assert_equal [approved.crew_name], data.pluck("crew_name")
         end
+
+        test "pickers keep crew, captains and vessels that are at sea in the list and flag them" do
+          boat_captain = create(:position, name: "Boat Captain")
+          at_sea = trip_assets(boat_captain)
+          ashore = trip_assets(boat_captain)
+          manifest = create(:manifest, :small_scale, company_profile: @company_profile,
+                                                     companies_vessel: at_sea[:vessel], captain_crew: at_sea[:captain])
+          ::Manifests::SetCrew.call(manifest, crew_ids: [at_sea[:crew].id])
+          ::Manifests::SubmitPortOut.call(manifest, actor: nil).value!
+
+          assert_equal({ at_sea[:captain].id => true, ashore[:captain].id => false }, at_sea_flags("captains"))
+          assert_equal({ at_sea[:vessel].id => true, ashore[:vessel].id => false }, at_sea_flags("vessels"))
+          assert_equal({ at_sea[:crew].id => true, ashore[:crew].id => false },
+                       at_sea_flags("crews").slice(at_sea[:crew].id, ashore[:crew].id))
+        end
+
+        private
+
+        def trip_assets(boat_captain)
+          { vessel: create(:companies_vessel, :approved, company_profile: @company_profile),
+            captain: create(:companies_crew, :approved, company_profile: @company_profile, position: boat_captain),
+            crew: create(:companies_crew, :approved, company_profile: @company_profile) }
+        end
+
+        def at_sea_flags(endpoint)
+          get "/api/v1/fisherman/#{endpoint}", headers: @fisherman_headers
+
+          assert_response :ok
+          response.parsed_body.fetch("data").to_h { |row| row.values_at("id", "at_sea") }
+        end
       end
     end
   end

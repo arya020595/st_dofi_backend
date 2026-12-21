@@ -89,8 +89,8 @@ GET    /api/v1/fisherman/master_data/ports/:id   # show, read-only
 | `id` | UUID | |
 | `name` | string | Required — the zone label (e.g. "Zone 2 Keatas") |
 | `zone_type` | string | Optional (e.g. "Inshore", "Offshore", "Deep Sea") |
-| `start_range` | string | Required — range start (e.g. "3 Nm") |
-| `end_range` | string | Required — range end (e.g. "20 Nm") |
+| `start_range` | decimal | Required — range start in nautical miles, up to 2 decimal places (e.g. `2.5`); returned as a JSON number |
+| `end_range` | decimal | Required — range end in nautical miles, same format as `start_range` |
 | `created_at` | datetime | |
 | `updated_at` | datetime | |
 
@@ -101,8 +101,8 @@ GET    /api/v1/fisherman/master_data/ports/:id   # show, read-only
   "zone": {
     "name": "Zone 1A & Keatas",
     "zone_type": "Inshore",
-    "start_range": "0 Nm",
-    "end_range": "3 Nm"
+    "start_range": 0,
+    "end_range": 3.5
   }
 }
 ```

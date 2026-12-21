@@ -62,6 +62,23 @@ module Api
           assert_response :unprocessable_content
         end
 
+        test "creates PVV without IC and returns engagement details" do
+          position = create(:position)
+          params = { crew: { crew_name: "PVV Crew", nationality: "Malaysian", position_id: position.id,
+                             date_of_birth: "1995-01-01", gender: "Male", employment_type: "pvv",
+                             passport_number: "P123", visa_expiry_date: "2028-12-31",
+                             foreign_worker_license_no: "FWL123", foreign_worker_license_start_date: "2026-01-01",
+                             foreign_worker_license_end_date: "2028-01-01" } }
+
+          post "/api/v1/admin/company_profiles/#{@company_profile.id}/crews", params: params,
+                                                                              headers: @admin_headers, as: :json
+
+          assert_response :created
+          assert_equal ["pvv", "P123", "2028-12-31", nil],
+                       response.parsed_body.fetch("data").values_at("employment_type", "passport_number",
+                                                                    "visa_expiry_date", "ic_number")
+        end
+
         test "update changes crew details and reverts to pending" do
           crew = create(:companies_crew, :approved, company_profile: @company_profile)
 

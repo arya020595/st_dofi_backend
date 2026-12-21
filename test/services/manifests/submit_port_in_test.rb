@@ -10,8 +10,8 @@ module Manifests
 
     setup do
       @actor = create(:user)
-      @approver = create_admin_recipient("manifest_approvals.approve")
-      @verifier = create_admin_recipient("capture_report_verifications.verify")
+      @approver = create_admin_recipient("manifest_approvals.notify")
+      @verifier = create_admin_recipient("capture_report_verifications.notify")
     end
 
     test "commercial skipped manifest notifies jetty approvers, not capture verifiers" do
@@ -44,17 +44,6 @@ module Manifests
       assert_equal "capture_report_submitted", manifest.manifest_status
     end
 
-    test "small-scale manifest with capture reports notifies capture verifiers only" do
-      manifest = at_sea_manifest("small_scale_full_time", skipped: false)
-      create(:capture_report, manifest: manifest)
-
-      perform_enqueued_jobs { assert_predicate SubmitPortIn.call(manifest, actor: @actor), :success? }
-
-      assert_equal({ approver: [], verifier: ["manifest.capture_report_review_required"] },
-                   notifications_by_recipient)
-      assert_equal "capture_report_submitted", manifest.manifest_status
-    end
-
     test "commercial manifest with verified reports only notifies jetty approvers" do
       manifest = at_sea_manifest("commercial", skipped: false)
       report = create(:capture_report, manifest: manifest)
@@ -80,10 +69,9 @@ module Manifests
     end
 
     %w[small_scale_company small_scale_full_time small_scale_part_time].each do |category|
-      test "#{category} with verified reports completes on submission without review notification" do
+      test "#{category} with capture reports completes on submission and notifies nobody" do
         manifest = at_sea_manifest(category, skipped: false)
-        report = create(:capture_report, manifest: manifest)
-        CaptureReports::Verify.call(report, actor: @actor).value!
+        CaptureReports::Create.call(manifest, {}, actor: @actor).value!
         clear_enqueued_jobs
 
         perform_enqueued_jobs { assert_predicate SubmitPortIn.call(manifest, actor: @actor), :success? }

@@ -12,7 +12,7 @@ ROLE_DEFINITIONS = {
     description: "Port-level authority: manifest list/detail and port-in/out approval actions only.",
     permission_codes: %w[
       manifest_approvals.list manifest_approvals.view
-      manifest_approvals.approve manifest_approvals.amendment
+      manifest_approvals.approve manifest_approvals.request_amendment manifest_approvals.notify
     ]
   }
 }.freeze
@@ -34,6 +34,10 @@ ROLE_DEFINITIONS.each do |kind, attrs|
   permissions = if attrs[:permission_codes] == :all
                   Permission.assignable_to(Role::DOFI_OFFICER_PLATFORM).where(code: Permission::Catalog::CODES)
                 else
+                  # A code the catalog doesn't know would match no row and silently leave the role without it.
+                  unknown = attrs[:permission_codes] - Permission::Catalog::CODES
+                  raise ArgumentError, "Unknown permission codes for #{kind}: #{unknown.join(', ')}" if unknown.any?
+
                   Permission.where(code: attrs[:permission_codes])
                 end
   role.permissions = permissions

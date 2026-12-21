@@ -26,7 +26,7 @@ module Api
           def create
             authorize CompaniesFishingGear, policy_class: CompanyProfilePolicy
 
-            case CompaniesFishingGears::Create.call(@company_profile, @vessel, fishing_gear_params)
+            case CompaniesFishingGears::Create.call(@company_profile, @vessel, fishing_gear_params, actor: current_user)
             in Success(gear)
               render json: { status: "success", data: CompaniesFishingGearBlueprint.render_as_hash(gear) },
                      status: :created
@@ -38,7 +38,7 @@ module Api
           def update
             authorize @fishing_gear, policy_class: CompanyProfilePolicy
 
-            case CompaniesFishingGears::Update.call(@fishing_gear, fishing_gear_params)
+            case CompaniesFishingGears::Update.call(@fishing_gear, fishing_gear_params, actor: current_user)
             in Success(gear)
               render json: { status: "success", data: CompaniesFishingGearBlueprint.render_as_hash(gear) }
             in Failure(gear)
@@ -80,6 +80,7 @@ module Api
               return false unless @fishing_gear.discard
 
               @vessel.revert_to_pending_for_edit!
+              ::CompanyProfiles::SyncApprovalStatus.mark_pending!(@company_profile)
             end
 
             true

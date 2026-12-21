@@ -29,6 +29,7 @@ end
 #  crew_name                         :string           not null
 #  date_of_birth                     :date
 #  discarded_at                      :datetime
+#  employment_type                   :string           default("employment"), not null
 #  foreign_worker_license_end_date   :date
 #  foreign_worker_license_no         :string
 #  foreign_worker_license_start_date :date
@@ -37,6 +38,7 @@ end
 #  nationality                       :string
 #  passport_number                   :string
 #  status                            :string           default("active"), not null
+#  visa_expiry_date                  :date
 #  created_at                        :datetime         not null
 #  updated_at                        :datetime         not null
 #  approved_by_id                    :uuid

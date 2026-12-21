@@ -9,6 +9,20 @@ module Api
             @manifest = create(:manifest)
           end
 
+          test "index and show include the report's photo for the reviewing officer" do
+            report = create(:capture_report, manifest: @manifest)
+            report.photo.attach(io: StringIO.new(png_bytes), filename: "catch.png", content_type: "image/png")
+            headers = officer_headers_for(permission_codes: %w[capture_report_verifications.list
+                                                               capture_report_verifications.view])
+
+            get "/api/v1/admin/manifests/#{@manifest.id}/capture_reports", headers: headers
+            listed = response.parsed_body.dig("data", 0, "photo", "filename")
+
+            get "/api/v1/admin/manifests/#{@manifest.id}/capture_reports/#{report.id}", headers: headers
+
+            assert_equal ["catch.png", "catch.png"], [listed, response.parsed_body.dig("data", "photo", "filename")]
+          end
+
           test "verify with only the plain capture_reports permission is forbidden" do
             report = create(:capture_report, manifest: @manifest)
             headers = officer_headers_for(permission_codes: %w[capture_reports.view capture_reports.list])

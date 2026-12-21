@@ -1,6 +1,28 @@
 require "test_helper"
 
 class CompaniesCrewTest < ActiveSupport::TestCase
+  test "PVV requires passport and visa expiry but not IC" do # rubocop:disable Minitest/MultipleAssertions
+    crew = build(:companies_crew, employment_type: "pvv", ic_number: nil, passport_number: "P123",
+                                  visa_expiry_date: Date.new(2028, 12, 31))
+
+    assert_predicate crew, :valid?
+    crew.passport_number = nil
+    crew.visa_expiry_date = nil
+
+    assert_not crew.valid?
+    assert_includes crew.errors.attribute_names, :passport_number
+    assert_includes crew.errors.attribute_names, :visa_expiry_date
+    assert_not_includes crew.errors.attribute_names, :ic_number
+  end
+
+  test "employment remains the default and requires IC" do
+    crew = build(:companies_crew, ic_number: nil)
+
+    assert_equal "employment", crew.employment_type
+    assert_not crew.valid?
+    assert_includes crew.errors.attribute_names, :ic_number
+  end
+
   test "approve! transitions pending to approved" do
     crew = create(:companies_crew)
 
@@ -81,6 +103,7 @@ end
 #  crew_name                         :string           not null
 #  date_of_birth                     :date
 #  discarded_at                      :datetime
+#  employment_type                   :string           default("employment"), not null
 #  foreign_worker_license_end_date   :date
 #  foreign_worker_license_no         :string
 #  foreign_worker_license_start_date :date
@@ -89,6 +112,7 @@ end
 #  nationality                       :string
 #  passport_number                   :string
 #  status                            :string           default("active"), not null
+#  visa_expiry_date                  :date
 #  created_at                        :datetime         not null
 #  updated_at                        :datetime         not null
 #  approved_by_id                    :uuid

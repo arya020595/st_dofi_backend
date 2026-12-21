@@ -8,8 +8,10 @@ module Api
           authorize CompaniesVessel, policy_class: CompanyProfilePolicy
           result = apply_ransack_search(manifest_vessels, default_sort: "vessel_name asc")
           pagy, records = pagy(:offset, result)
+          at_sea_ids = ::Manifests::VesselsAtSeaQuery.call(scope: manifest_vessels).ids
 
-          render json: { status: "success", data: CompaniesVesselBlueprint.render_as_hash(records),
+          render json: { status: "success",
+                         data: CompaniesVesselBlueprint.render_as_hash(records, view: :picker, at_sea_ids: at_sea_ids),
                          meta: pagination_meta(pagy) }
         end
 

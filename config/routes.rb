@@ -32,6 +32,7 @@ Rails.application.routes.draw do
       resources :permissions, only: %i[index]
       resources :notifications, only: %i[index] do
         member { patch :read }
+        collection { patch :read_all }
       end
 
       # Generic Active Storage redirect endpoint (see docs/minio/MINIO.md §3-4): authorizes against the

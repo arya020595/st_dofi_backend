@@ -16,12 +16,17 @@ module Api
       end
 
       def read
-        @notification.mark_read!
+        unread_count = Notifications::MarkRead.call(notification: @notification)
         render json: {
           status: "success",
           data: NotificationBlueprint.render_as_hash(@notification),
-          meta: { unread_count: current_user.notifications.unread.count }
+          meta: { unread_count: }
         }
+      end
+
+      def read_all
+        unread_count = Notifications::MarkAllRead.call(user: current_user)
+        render json: { status: "success", meta: { unread_count: } }
       end
 
       private

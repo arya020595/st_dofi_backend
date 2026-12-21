@@ -16,8 +16,7 @@ class ManifestCompletionRulesTest < ActiveSupport::TestCase
     [COMMERCIAL, true,  :verified,        "completed"],
     [COMMERCIAL, false, :skipped,         "awaiting_port_in_approval"],
     [COMMERCIAL, true,  :skipped,         "completed"],
-    [SMALL_SCALE, false, :unverified,     "capture_report_submitted"],
-    [SMALL_SCALE, false, :verified,       "completed"],
+    [SMALL_SCALE, false, :no_review,      "completed"],
     [SMALL_SCALE, false, :skipped,        "completed"]
   ].freeze
 
@@ -45,7 +44,7 @@ class ManifestCompletionRulesTest < ActiveSupport::TestCase
     manifest = create(:manifest, fisherman_category: category, capture_report_skipped: skipped)
     Manifests::SubmitPortOut.call(manifest, actor: nil).value!
     Manifests::ApprovePortOut.call(manifest, actor: nil).value! if manifest.may_approve_port_out?
-    report = create(:capture_report, manifest: manifest) unless skipped
+    report = CaptureReports::Create.call(manifest, {}).value! unless skipped
     Manifests::SubmitPortIn.call(manifest, actor: nil).value!
     [manifest, report]
   end

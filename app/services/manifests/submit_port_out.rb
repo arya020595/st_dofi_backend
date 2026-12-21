@@ -7,6 +7,7 @@ module Manifests
     def call(manifest, actor:)
       manifest.with_lock do
         next Failure(manifest) unless manifest.may_submit_port_out?
+        next Failure(manifest) if CheckAvailability.call(manifest).failure?
 
         manifest.submit_port_out!(actor: actor)
         move_manifest_on(manifest, actor)

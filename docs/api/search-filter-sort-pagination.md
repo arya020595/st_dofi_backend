@@ -250,6 +250,33 @@ Example: suspended ("Not Active") fishermen:
 GET /api/v1/admin/external_users/fishermen?q[fisherman_status_eq]=suspended
 ```
 
+### Company Profiles — `GET /api/v1/admin/company_profiles`
+
+Backs both Profiling sub-modules. Filterable/sortable fields: `id`, `profile_number`, `dofi_registration_no`,
+`registration_type`, `company_name`, `rocbn_no`, `approval_status`, `discarded_at`, `created_at`, `updated_at`.
+
+Each row carries two status fields; they never disagree. `profiling_status` is display-only (not filterable):
+
+| `approval_status` | `profiling_status` (Status column) | Meaning | Sub-module |
+|---|---|---|---|
+| `pending` | `incomplete` | A required tab (Boat, Fishing Gear, Fisherman/Crew, Uploaded Documents) has no record yet | Profiling Approval |
+| `pending` | `required_approval` | Every tab has at least one record, but not every item is approved | Profiling Approval |
+| `approved` | `approved` | Every tab is filled and every item approved | Approved Profiling |
+
+- **Splitting the sub-modules**: `q[approval_status_eq]=pending` (Profiling Approval) and
+  `q[approval_status_eq]=approved` (Approved Profiling).
+- A tab counts once it has one kept record; a gear counts only while its vessel is kept. Removing the last record
+  of a tab from an approved, complete profile sends it back to `pending`.
+- Profiles approved before this rule (2026-12-14) while a tab was still empty stay `approved` (Status `approved`), so
+  their fisherman keeps Request Port-Out, which the fisherman app locks while the profile is `pending`. Their next
+  add/edit puts them back to `pending` as usual, and from then on they need every tab filled to be approved again.
+
+Default sort: `created_at desc`
+
+```
+GET /api/v1/admin/company_profiles?q[approval_status_eq]=pending&q[s]=updated_at desc
+```
+
 ### ROCBN companies — `GET /api/v1/admin/rocbn/companies`
 
 The Add Profiling company lookup, backed by an external registry (a separate MySQL table), not by our PostgreSQL.

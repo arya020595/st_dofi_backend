@@ -9,7 +9,7 @@ module Manifests
 
     def index
       authorize CaptureReport
-      reports = policy_scope(CaptureReport).where(manifest: @manifest).includes(:manifest)
+      reports = policy_scope(CaptureReport).where(manifest: @manifest).includes(:manifest).with_photo
       render json: { status: "success", data: CaptureReportBlueprint.render_as_hash(reports) }
     end
 
@@ -21,7 +21,7 @@ module Manifests
     private
 
     def set_capture_report
-      @capture_report = @manifest.capture_reports.find(params.expect(:id))
+      @capture_report = @manifest.capture_reports.with_photo.find(params.expect(:id))
     end
   end
 end

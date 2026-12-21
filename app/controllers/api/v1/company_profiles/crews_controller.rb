@@ -24,7 +24,7 @@ module Api
         def create
           authorize CompaniesCrew, policy_class: CompanyProfilePolicy
 
-          case CompaniesCrews::Create.call(@company_profile, crew_params)
+          case CompaniesCrews::Create.call(@company_profile, crew_params, actor: current_user)
           in Success(crew)
             render json: { status: "success", data: CompaniesCrewBlueprint.render_as_hash(crew) }, status: :created
           in Failure(crew)
@@ -35,7 +35,7 @@ module Api
         def update
           authorize @crew, policy_class: CompanyProfilePolicy
 
-          case CompaniesCrews::Update.call(@crew, crew_params)
+          case CompaniesCrews::Update.call(@crew, crew_params, actor: current_user)
           in Success(crew)
             render json: { status: "success", data: CompaniesCrewBlueprint.render_as_hash(crew) }
           in Failure(crew)
@@ -64,7 +64,8 @@ module Api
         end
 
         def crew_params
-          params.expect(crew: %i[crew_name date_of_birth ic_number passport_number position_id nationality gender
+          params.expect(crew: %i[crew_name date_of_birth ic_number passport_number employment_type visa_expiry_date
+                                 position_id nationality gender
                                  status foreign_worker_license_no foreign_worker_license_start_date
                                  foreign_worker_license_end_date])
         end

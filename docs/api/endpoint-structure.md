@@ -204,6 +204,7 @@ Controllers live under `Api::V1::Fisherman::*`.
 /api/v1/fisherman/manifests/:manifest_id/minor_fishermen           index create destroy
 /api/v1/fisherman/manifests/:manifest_id/expense                   show create update
 /api/v1/fisherman/manifests/:manifest_id/capture_reports            index show create update
+  (create/update also accept a multipart `capture_report[photo]`; every response carries `photo`)
   POST   .../:id/resubmit
   /api/v1/fisherman/manifests/:manifest_id/capture_reports/:id/fish_capture_details    index show create update destroy
     POST   .../bulk_sync

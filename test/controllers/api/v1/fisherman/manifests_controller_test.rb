@@ -119,6 +119,7 @@ module Api
 
           patch "/api/v1/fisherman/manifests/#{manifest.id}",
                 params: { manifest: { ais_tracking: true,
+                                      vms_tracking: true,
                                       has_support_vessel: true,
                                       support_vessel_ids: [support_vessel.id] } },
                 headers: @fisherman_headers, as: :json
@@ -126,8 +127,8 @@ module Api
           assert_response :ok
           data = response.parsed_body["data"]
 
-          assert_equal [true, true, support_vessel.id, support_vessel.vessel_name, support_vessel.boat_number],
-                       data.values_at("ais_tracking", "has_support_vessel", "support_vessel_id",
+          assert_equal [true, true, true, support_vessel.id, support_vessel.vessel_name, support_vessel.boat_number],
+                       data.values_at("ais_tracking", "vms_tracking", "has_support_vessel", "support_vessel_id",
                                       "support_vessel_name", "support_vessel_no")
         end
 
@@ -144,6 +145,56 @@ module Api
 
           assert_equal [captain.id, captain.crew_name, captain.ic_number],
                        data.values_at("captain_crew_id", "captain_name", "captain_ic_number")
+        end
+
+        test "update copies crew details from profiling using crew ids" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          employed = create(:companies_crew, :approved, company_profile: @company_profile)
+          expiry = 1.year.from_now.to_date
+          visitor = create(:companies_crew, :approved, company_profile: @company_profile, employment_type: "pvv",
+                                                       passport_number: "P7654321", visa_expiry_date: expiry)
+          params = { manifest: { crew_ids: [employed.id, visitor.id] } }
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json, params: params
+
+          assert_response :ok
+          pvv = response.parsed_body.dig("data", "crew_manifests").find { |c| c["companies_crew_id"] == visitor.id }
+
+          assert_equal ["pvv", "P7654321", expiry.to_s],
+                       pvv.values_at("employment_type", "passport_number", "visa_expiry_date")
+        end
+
+        test "update returns an ad hoc PVV crew without an IC number" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "pvv", passport_number: "G111",
+                    visa_expiry_date: 1.year.from_now.to_date }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :ok
+          assert_nil response.parsed_body.dig("data", "crew_manifests", 0, "ic_number")
+        end
+
+        test "update returns 422 and a message when a PVV crew has no passport details" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "pvv" }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Guest: Passport number can't be blank"
+        end
+
+        test "update returns 422 and a message when an employment crew has no IC number" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          guest = { crew_name: "Guest", employment_type: "employment" }
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}", headers: @fisherman_headers, as: :json,
+                                                              params: { manifest: { ad_hoc_crew: [guest] } }
+
+          assert_response :unprocessable_content
+          assert_includes response.parsed_body["errors"], "Guest: Ic number can't be blank"
         end
 
         test "update rejects a crew member whose position is not Boat Captain" do
@@ -360,6 +411,40 @@ module Api
           assert_response :ok
           assert_equal [port.id, "Muara Port"],
                        manifest.reload.values_at(:port_out_id, :port_out_name)
+        end
+
+        test "create saves the port-out remarks" do
+          post "/api/v1/fisherman/manifests",
+               params: { manifest: { companies_vessel_id: @vessel.id, port_out_remarks: "Heading to Pelong Rocks" } },
+               headers: @fisherman_headers, as: :json
+
+          assert_response :created
+          assert_equal "Heading to Pelong Rocks", response.parsed_body.dig("data", "port_out_remarks")
+        end
+
+        test "update changes the port-out remarks while the manifest is a draft" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}",
+                params: { manifest: { port_out_remarks: "Heading to Pelong Rocks" } },
+                headers: @fisherman_headers, as: :json
+
+          assert_response :ok
+          assert_equal "Heading to Pelong Rocks", manifest.reload.port_out_remarks
+        end
+
+        test "update rejects port-out remarks once the manifest is at sea" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel,
+                                       port_out_remarks: "Heading to Pelong Rocks")
+          ::Manifests::SubmitPortOut.call(manifest, actor: nil).value!
+          ::Manifests::ApprovePortOut.call(manifest, actor: nil).value!
+
+          patch "/api/v1/fisherman/manifests/#{manifest.id}",
+                params: { manifest: { port_out_remarks: "Somewhere else" } },
+                headers: @fisherman_headers, as: :json
+
+          assert_response :unprocessable_content
+          assert_equal "Heading to Pelong Rocks", manifest.reload.port_out_remarks
         end
 
         test "update snapshots the zone name while the manifest is a draft" do

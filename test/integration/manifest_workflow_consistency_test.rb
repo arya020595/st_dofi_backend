@@ -16,7 +16,7 @@ class ManifestWorkflowConsistencyTest < ActiveSupport::TestCase
     @gear = create(:companies_fishing_gear, :approved, company_profile: @manifest.company_profile,
                                                        companies_vessel: @manifest.companies_vessel, usage_value: 5)
     create(:fishing_gear_detail, capture_report: @report, companies_fishing_gear: @gear, quantity: 2)
-    create_admin_recipient("manifest_approvals.approve")
+    create_admin_recipient("manifest_approvals.notify")
     clear_enqueued_jobs
   end
 

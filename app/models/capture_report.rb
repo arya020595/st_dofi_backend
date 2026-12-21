@@ -2,6 +2,10 @@ class CaptureReport < ApplicationRecord
   include AASM
   include HasManifestHistory
 
+  ALLOWED_PHOTO_TYPES = %w[image/jpeg image/png image/webp].freeze
+  MAX_PHOTO_SIZE = 5.megabytes
+  COORDINATE_FORMATS = %w[dd dms].freeze
+
   belongs_to :manifest
   belongs_to :zone, optional: true
   belongs_to :reviewed_by, class_name: "User", optional: true
@@ -9,9 +13,24 @@ class CaptureReport < ApplicationRecord
   has_many :fish_capture_details, dependent: :destroy
   has_many :fishing_gear_details, dependent: :destroy
 
+  # Photo of the catch (camera or gallery), sent with the report's own create/update.
+  has_one_attached :photo
+
   before_validation :assign_number_without_database_trigger, on: :create
   validate :manifest_not_skipped, on: :create
+  validate :photo_type_and_size, if: -> { photo.attached? }
 
+  # Decimal degrees only. Without this, a DMS string ("4° 56' 43.8\" N") is silently cast to its degrees (4.0).
+  # Checked only when just submitted, so an older out-of-range report can still be reviewed.
+  validates :latitude, numericality: { in: -90..90 }, allow_nil: true, if: :latitude_came_from_user?
+  validates :longitude, numericality: { in: -180..180 }, allow_nil: true, if: :longitude_came_from_user?
+
+  # Only which input mode the form reopens in; latitude/longitude are decimal degrees either way.
+  validates :coordinate_format, inclusion: { in: COORDINATE_FORMATS }
+
+  # preload, not with_attached_photo: that one uses `includes`, which turns into a JOIN as soon as a policy scope
+  # joins manifests, and the join through variant records fails against the uuid record_id column.
+  scope :with_photo, -> { preload(photo_attachment: :blob) }
   scope :unverified, -> { where.not(capture_report_status: "verified") }
 
   def self.ransackable_attributes(_auth_object = nil)
@@ -32,7 +51,10 @@ class CaptureReport < ApplicationRecord
   end
 
   def manifest_id_for_history = manifest_id
-  def editable? = pending_verification? || needs_amendment?
+
+  # Commercial: final once a DoFi Officer verified it. Small-scale is verified from the start (CaptureReports::Create),
+  # so it is final once the manifest completes.
+  def editable? = manifest.small_scale? ? !manifest.completed? : !verified?
 
   # Only the transition table lives here; the services in app/services/capture_reports fire the events, stamp the
   # review and let the manifest move on.
@@ -49,6 +71,11 @@ class CaptureReport < ApplicationRecord
   end
 
   private
+
+  def photo_type_and_size
+    errors.add(:photo, "must be a JPEG, PNG, or WebP image") unless ALLOWED_PHOTO_TYPES.include?(photo.content_type)
+    errors.add(:photo, "must be smaller than 5 MB") if photo.byte_size > MAX_PHOTO_SIZE
+  end
 
   def manifest_not_skipped
     errors.add(:base, "Capture report was skipped for this manifest") if manifest&.capture_report_skipped?
@@ -77,6 +104,7 @@ end
 #  capture_report_number  :string           not null
 #  capture_report_remarks :text
 #  capture_report_status  :string           default("pending_verification"), not null
+#  coordinate_format      :string           default("dd"), not null
 #  latitude               :decimal(10, 8)
 #  longitude              :decimal(11, 8)
 #  reviewed_at            :datetime

@@ -27,6 +27,13 @@ class Manifest < ApplicationRecord
   has_many :manifest_histories, dependent: :restrict_with_error
   has_one :manifest_expense, dependent: :restrict_with_error
 
+  # Left port and not back yet, so its crew and vessels can't join another Port-Out. "approved" is the commercial end
+  # state of a leg, "submitted" the small-scale one. manifest_status can't answer this: it leaves at_sea when Port-In
+  # is submitted, before the Jetty Manager confirms the return.
+  scope :currently_out, lambda {
+    kept.where(port_out_status: %w[approved submitted]).where.not(port_in_status: %w[approved submitted])
+  }
+
   validates :manifest_number, presence: true, uniqueness: true
   validates :fisherman_category, presence: true
 
@@ -72,6 +79,7 @@ end
 #  port_out_area                    :string
 #  port_out_datetime                :datetime
 #  port_out_name                    :string
+#  port_out_remarks                 :text
 #  port_out_status                  :string           default("draft"), not null
 #  skip_reason_name                 :string
 #  skip_reason_remarks              :text
@@ -79,6 +87,7 @@ end
 #  support_vessel_no                :string
 #  vessel_boat_name                 :string
 #  vessel_boat_no                   :string
+#  vms_tracking                     :boolean          default(FALSE), not null
 #  zone_area                        :string
 #  zone_name                        :string
 #  created_at                       :datetime         not null
