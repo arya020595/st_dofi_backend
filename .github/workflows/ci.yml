@@ -50,6 +50,7 @@ jobs:
       DATABASE_USERNAME: postgres
       DATABASE_PASSWORD: postgres
       DATABASE_NAME: dofi_backend_development
+      CI_MIGRATION_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
       DEVISE_JWT_SECRET_KEY: ci-test-secret-key-base-not-for-production
       ROCBN_TEST_DB_HOST: 127.0.0.1
       ROCBN_TEST_DB_PORT: 3306
@@ -60,6 +61,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -74,7 +77,7 @@ jobs:
       - name: Update bundler-audit advisory database
         run: bundle exec bundler-audit update
 
-      - name: Run full CI suite (setup, rubocop, brakeman, bundler-audit, tests, seeds)
+      - name: Run full CI suite (setup, lint, security, tests, seeds, migrations)
         run: bin/ci
 
   docker-build:
