@@ -176,6 +176,7 @@ end
 ## Conventions
 
 - Style is enforced by Rubocop (`.rubocop.yml`): double-quoted strings, no frozen-string-literal comment, 120-char line length. Run `bin/rubocop` before committing; don't hand-tune style that Rubocop already covers.
+- Strong Migrations cannot inspect operations inside a `change_table` block, so it rejects the migration even with `bulk: true`. Prefer individual migration methods such as `add_column` for simple column additions. If a reviewed, safe change genuinely needs `change_table`, wrap that block in `safety_assured`; do not use it to bypass other Strong Migrations warnings without verifying the operation is safe.
 - Security: run `bin/brakeman` and `bin/bundler-audit` for anything touching auth, params, or external calls (`bin/ci` runs both).
 - Tests: Minitest + FactoryBot + Faker, fixtures disabled (`fixture: false`) — use factories, not fixtures, for new tests. Tests run in parallel; keep them independent (no shared mutable state).
 - Never reuse a client-writable display/business code (a `reference_id`-style column) as an internal
