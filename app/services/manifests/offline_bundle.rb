@@ -18,7 +18,7 @@ module Manifests
     private
 
     def company_fishing_gears(manifest)
-      manifest.company_profile.companies_fishing_gears.kept.approved
+      manifest.company_profile.companies_fishing_gears.kept.approved.active
               .where(companies_vessel_id: manifest.companies_vessel_id)
     end
 

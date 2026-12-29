@@ -117,6 +117,8 @@ Rails.application.routes.draw do
             member do
               post :approve
               post :request_amendment
+              post :deactivate
+              post :reactivate
             end
           end
 
