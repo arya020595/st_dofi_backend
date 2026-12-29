@@ -31,6 +31,7 @@ module Api
 
         user = session.fetch(:user)
         sign_in(:user, user, store: false)
+        user.record_activity!("login")
         { access_token: request.env["warden-jwt_auth.token"], realtime_tokens: Realtime::CableToken.issue(user) }
       end
 

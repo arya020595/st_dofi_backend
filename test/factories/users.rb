@@ -66,6 +66,7 @@ end
 #  reset_password_sent_at     :datetime
 #  reset_password_token       :string
 #  status                     :string           default("active"), not null
+#  terms_accepted_at          :datetime
 #  unit                       :string
 #  username                   :string
 #  created_at                 :datetime         not null

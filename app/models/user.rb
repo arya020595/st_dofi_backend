@@ -119,6 +119,9 @@ class User < ApplicationRecord
   def email_required? = false
   def email_changed? = brunei_id_verified_at.blank? && super
 
+  # Adds a "login" or "logout" row to the audit trail. Audited fills in the IP address and the request id.
+  def record_activity!(action) = audits.create!(action: action, user: self, audited_changes: {})
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[id name email employee_id status fisherman_status normalized_ic_number preferred_locale unit position contact_no
        role_id doft_registration_no ic_number registration_type username discarded_at created_at updated_at]
@@ -187,6 +190,7 @@ end
 #  reset_password_sent_at     :datetime
 #  reset_password_token       :string
 #  status                     :string           default("active"), not null
+#  terms_accepted_at          :datetime
 #  unit                       :string
 #  username                   :string
 #  created_at                 :datetime         not null
