@@ -118,7 +118,7 @@ submit a role.
     "village": "Kapok",
     "fisherman_card_no": "R-2026-012563",
     "issue_date": "2026-01-01",
-    "license_expiry_date": "2026-12-31",
+    "license_expiry_date": "2027-12-31",
     "worker_quota": 34,
     "owner": {
       "full_name": "Muhammad Shahrizan Bin Haji Said",

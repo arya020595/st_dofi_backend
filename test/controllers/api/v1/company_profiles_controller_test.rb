@@ -32,7 +32,7 @@ module Api
             company_address: "Spg 1, Test", mailing_address: "P.O. Box 1, Serasa", rocbn_no: "RC-NEW-001",
             contact_no: "71222222",
             district: "Brunei - Muara", mukim: "Serasa", village: "Kapok",
-            fisherman_card_no: "R-2026-000999", issue_date: "2026-01-01", license_expiry_date: "2026-12-31",
+            fisherman_card_no: "R-2026-000999", issue_date: "2026-01-01", license_expiry_date: 1.year.from_now.to_date,
             owner: { full_name: "Owner Person", gender: "Male", ic_no: "01-700010", ic_colour: "Yellow" }
           }.merge(overrides)
         }

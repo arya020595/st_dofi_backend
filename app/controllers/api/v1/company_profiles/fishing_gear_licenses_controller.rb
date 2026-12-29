@@ -1,0 +1,57 @@
+module Api
+  module V1
+    module CompanyProfiles
+      class FishingGearLicensesController < ApplicationController
+        include RansackSearchable
+
+        before_action :set_company_profile, only: %i[index create]
+
+        # The "Past Applications" tab: only licenses that have expired.
+        def index
+          authorize FishingGearLicense, policy_class: CompanyProfilePolicy
+          result = apply_ransack_search(@company_profile.fishing_gear_licenses.expired,
+                                        default_sort: "expiry_date desc")
+          pagy, records = pagy(:offset, result)
+          render json: { status: "success", data: FishingGearLicenseBlueprint.render_as_hash(records),
+                         meta: pagination_meta(pagy) }
+        end
+
+        def create
+          authorize FishingGearLicense, policy_class: CompanyProfilePolicy
+
+          case FishingGearLicenses::Renew.call(@company_profile, license_params)
+          in Success(license)
+            render json: { status: "success", data: FishingGearLicenseBlueprint.render_as_hash(license) },
+                   status: :created
+          in Failure(company_profile)
+            render json: { status: "fail", errors: company_profile.errors.full_messages },
+                   status: :unprocessable_content
+          end
+        end
+
+        def bulk_renew
+          authorize FishingGearLicense, :create?, policy_class: CompanyProfilePolicy
+
+          case FishingGearLicenses::BulkRenew.call(bulk_params, scope: policy_scope(CompanyProfile), dry_run: dry_run?)
+          in Success(report)
+            render json: { status: "success", data: report }
+          in Failure(errors:)
+            render json: { status: "fail", errors: errors }, status: :unprocessable_content
+          end
+        end
+
+        private
+
+        def set_company_profile
+          @company_profile = policy_scope(CompanyProfile).find(params.expect(:company_profile_id))
+        end
+
+        def license_params = params.expect(fishing_gear_license: FishingGearLicense::DETAILS)
+
+        def bulk_params = params.expect(licenses: [[:profile_number, *FishingGearLicense::DETAILS]])
+
+        def dry_run? = ActiveModel::Type::Boolean.new.cast(params[:dry_run])
+      end
+    end
+  end
+end

@@ -6248,7 +6248,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"RC20390923\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2026-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
+              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"RC20390923\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2030-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6547,7 +6547,8 @@
                   "    const data = pm.response.json().data;",
                   "    pm.expect(data.owner_profile).to.not.be.null;",
                   "    pm.expect(data.admin_profile).to.not.be.null;",
-                  "});"
+                  "});",
+                  "pm.collectionVariables.set('license_profile_number', pm.response.json().data.profile_number);"
                 ]
               }
             }
@@ -6600,6 +6601,195 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
+            }
+          ]
+        },
+        {
+          "name": "Fishing Gear Licenses",
+          "item": [
+            {
+              "name": "List Past Applications",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses"
+                  ]
+                },
+                "description": "Expired fishing gear licenses only, newest first."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Renew License",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fishing_gear_license\": {\n    \"license_no\": \"FGL-2031\",\n    \"issue_date\": \"2031-01-01\",\n    \"expiry_date\": \"2031-12-31\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Registers the next license. Officers see it at once; the fisherman once the current one has expired. To fix a typo use Update Profiling."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bulk Renew - Check (dry run)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/bulk_renew_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "bulk_renew_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dry_run\": true,\n  \"licenses\": [\n    {\n      \"profile_number\": \"{{license_profile_number}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Checks every row and saves nothing. Rows equal to the newest license are skipped. Set license_profile_number first."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bulk Renew - Process",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/bulk_renew_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "bulk_renew_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dry_run\": false,\n  \"licenses\": [\n    {\n      \"profile_number\": \"{{license_profile_number}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "All or nothing: any wrong row means nothing is saved (422, errors per row)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },

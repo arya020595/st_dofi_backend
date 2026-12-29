@@ -8,4 +8,12 @@ class CompanyProfileDetailBlueprint < Blueprinter::Base
 
   association :owner_profile, blueprint: CompanyProfileContactBlueprint, &:owner_contact
   association :admin_profile, blueprint: CompanyProfileContactBlueprint, &:admin_contact
+
+  # The license in force instead of the newest one, so a renewal stays hidden until the current license has expired.
+  # A profile without license history falls back to its own columns.
+  view :fisherman do
+    CompanyProfile::FISHING_GEAR_LICENSE_COLUMNS.each do |name, column|
+      field(column) { |profile| (profile.current_fishing_gear_license || profile.fishing_gear_license_details)[name] }
+    end
+  end
 end

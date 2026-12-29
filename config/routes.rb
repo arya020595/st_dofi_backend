@@ -145,6 +145,13 @@ Rails.application.routes.draw do
         # Dual-mounted, not moved — the parent CompanyProfile policy/scope controls visibility.
         resources :company_profiles, only: %i[index show create update destroy],
                                      controller: "/api/v1/company_profiles" do
+          # Fishing gear licenses are officer-only, so they have no fisherman/ mount.
+          collection do
+            post :bulk_renew_licenses, action: :bulk_renew,
+                                       controller: "/api/v1/company_profiles/fishing_gear_licenses"
+          end
+          resources :fishing_gear_licenses, only: %i[index create],
+                                            controller: "/api/v1/company_profiles/fishing_gear_licenses"
           resources :contacts, only: %i[create update destroy], controller: "/api/v1/company_profiles/contacts"
           resources :vessels, controller: "/api/v1/company_profiles/vessels" do
             member do

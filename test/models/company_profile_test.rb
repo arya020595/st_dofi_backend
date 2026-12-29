@@ -59,6 +59,31 @@ class CompanyProfileTest < ActiveSupport::TestCase
 
     assert_nil company_profile.admin_contact
   end
+
+  test "saving the license columns records the license, then corrects it in place" do
+    profile = create(:company_profile, fisherman_card_no: "TYPO")
+    profile.update!(fisherman_card_no: "FIXED")
+
+    assert_equal([profile.reload.fishing_gear_license_details],
+                 profile.fishing_gear_licenses.map { it.slice(*FishingGearLicense::DETAILS).symbolize_keys })
+  end
+
+  test "an individual's license is optional, but cannot be removed once recorded" do
+    profile = create(:company_profile, :individual)
+
+    assert_empty profile.fishing_gear_licenses
+
+    profile.update!(attributes_for(:company_profile).slice(:fisherman_card_no, :issue_date, :license_expiry_date))
+
+    assert_not profile.update(fisherman_card_no: "")
+  end
+
+  test "a license cannot expire before its issue date" do
+    profile = build(:company_profile, issue_date: 2.years.from_now, license_expiry_date: 1.year.from_now)
+
+    assert_not profile.valid?
+    assert_includes profile.errors.full_messages, "Fishing Gear License Expiry Date can't be before the issue date"
+  end
 end
 
 # == Schema Information

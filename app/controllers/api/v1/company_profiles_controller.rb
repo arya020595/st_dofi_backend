@@ -9,13 +9,15 @@ module Api
         authorize CompanyProfile
         result = apply_ransack_search(policy_scope(CompanyProfile), default_sort: "created_at desc")
         pagy, records = pagy(:offset, result)
-        render json: { status: "success", data: CompanyProfileDetailBlueprint.render_as_hash(records),
+        render json: { status: "success",
+                       data: CompanyProfileDetailBlueprint.render_as_hash(records, view: detail_view),
                        meta: pagination_meta(pagy) }
       end
 
       def show
         authorize @company_profile
-        render json: { status: "success", data: CompanyProfileDetailBlueprint.render_as_hash(@company_profile) }
+        render json: { status: "success",
+                       data: CompanyProfileDetailBlueprint.render_as_hash(@company_profile, view: detail_view) }
       end
 
       def create
@@ -36,7 +38,8 @@ module Api
 
         case ::CompanyProfiles::Update.call(@company_profile, company_profile_params, updated_by: current_user)
         in Success(profile)
-          render json: { status: "success", data: CompanyProfileDetailBlueprint.render_as_hash(profile) }
+          render json: { status: "success",
+                         data: CompanyProfileDetailBlueprint.render_as_hash(profile, view: detail_view) }
         in Failure(profile) if profile.respond_to?(:errors)
           render json: { status: "fail", errors: profile.errors.full_messages }, status: :unprocessable_content
         in Failure(reason)
@@ -56,6 +59,8 @@ module Api
       end
 
       private
+
+      def detail_view = current_user.fisherman? ? :fisherman : :default
 
       def create_response_data(result)
         { company_profile: CompanyProfileDetailBlueprint.render_as_hash(result.company_profile),

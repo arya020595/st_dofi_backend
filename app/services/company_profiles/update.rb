@@ -7,7 +7,7 @@ module CompanyProfiles
 
     def call(company_profile, attributes, updated_by:)
       company_profile.with_lock do
-        yield update_profile(company_profile, attributes)
+        yield update_profile(company_profile, attributes, updated_by)
         yield sync_owner_contact(company_profile, attributes[:owner], updated_by)
         yield sync_admin_contact(company_profile, attributes[:admin], updated_by)
       end
@@ -16,8 +16,11 @@ module CompanyProfiles
 
     private
 
-    def update_profile(company_profile, attributes)
-      return Success(company_profile) if company_profile.update(attributes.except(:owner, :admin))
+    # Only officers set the license. A fisherman sees the license in force, so sending it back would overwrite a
+    # renewal that is waiting.
+    def update_profile(company_profile, attributes, updated_by)
+      ignored = updated_by.dofi_officer_platform? ? [] : CompanyProfile::FISHING_GEAR_LICENSE_COLUMNS.values
+      return Success(company_profile) if company_profile.update(attributes.except(:owner, :admin, *ignored))
 
       Failure(company_profile)
     end

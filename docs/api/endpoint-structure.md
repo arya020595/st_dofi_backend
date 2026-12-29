@@ -154,6 +154,8 @@ resource's own `Policy::Scope` decides what's visible per audience, not the rout
 
 ```
 /api/v1/admin/company_profiles                       index show create update destroy
+/api/v1/admin/company_profiles/bulk_renew_licenses    create (admin only)
+/api/v1/admin/company_profiles/:id/fishing_gear_licenses   index create (admin only)
 /api/v1/admin/company_profiles/:id/contacts           create update destroy
 /api/v1/admin/company_profiles/:id/vessels            index show create update destroy
   POST   .../:vessel_id/images            (images[front|back|left|right], replaces that slot)
