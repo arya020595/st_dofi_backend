@@ -15,19 +15,20 @@ module Api
       end
 
       def create
-        self.resource = warden.authenticate!(auth_options)
-        sign_in(resource_name, resource)
-        access_token = request.env["warden-jwt_auth.token"]
+        user = warden.authenticate!(auth_options)
+        sign_in(resource_name, user)
+        user.record_activity!("login")
         render json: {
           status: "success",
           data: {
-            access_token: access_token,
-            user: UserBlueprint.render_as_hash(resource)
-          }.merge(Realtime::CableToken.issue(resource))
+            access_token: request.env["warden-jwt_auth.token"],
+            user: UserBlueprint.render_as_hash(user)
+          }.merge(Realtime::CableToken.issue(user))
         }, status: :ok
       end
 
       def destroy
+        current_user.record_activity!("logout")
         sign_out(current_user)
         render json: { status: "success", message: "Signed out successfully." }, status: :ok
       end
