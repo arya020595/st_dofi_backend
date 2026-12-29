@@ -150,6 +150,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
     t.integer "quantity"
     t.datetime "updated_at", null: false
     t.decimal "usage_value", precision: 10, scale: 2
+    t.boolean "active", default: true, null: false
     t.index ["approval_status"], name: "index_companies_fishing_gears_on_approval_status"
     t.index ["approved_by_id"], name: "index_companies_fishing_gears_on_approved_by_id"
     t.index ["companies_vessel_id"], name: "index_companies_fishing_gears_on_companies_vessel_id"

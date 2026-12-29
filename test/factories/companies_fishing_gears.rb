@@ -17,6 +17,7 @@ end
 # Database name: primary
 #
 #  id                  :uuid             not null, primary key
+#  active              :boolean          default(TRUE), not null
 #  amendment_remarks   :text
 #  approval_status     :string           default("pending"), not null
 #  approved_at         :datetime

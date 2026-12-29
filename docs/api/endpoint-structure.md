@@ -135,6 +135,8 @@ tab rows via `JettyManagerScope`/`FishermanScope`).
 /api/v1/admin/approvals/fishing_gears          index show
   POST   .../:id/approve
   POST   .../:id/request_amendment
+  POST   .../:id/deactivate                    (sets active: false; approval_status is untouched)
+  POST   .../:id/reactivate                    (sets active: true)
 
 /api/v1/admin/approvals/documents              index show
   POST   .../:id/approve
