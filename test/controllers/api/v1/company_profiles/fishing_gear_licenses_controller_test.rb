@@ -60,8 +60,8 @@ module Api
           assert_equal "FGL-NEW", @profile.reload.fisherman_card_no
         end
 
-        test "bulk_renew with check_only saves nothing" do
-          post bulk_url, params: { check_only: true, licenses: [renewal.merge(rocbn_no: @profile.rocbn_no)] },
+        test "bulk_renew with dry_run saves nothing" do
+          post bulk_url, params: { dry_run: true, licenses: [renewal.merge(rocbn_no: @profile.rocbn_no)] },
                          headers: @headers, as: :json
 
           assert_response :ok

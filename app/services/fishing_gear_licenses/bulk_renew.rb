@@ -2,7 +2,7 @@ module FishingGearLicenses
   # Renews the licenses in an imported sheet. Rows that can be renewed are saved; the others are returned as they were
   # sent, with their errors, so only those need fixing and importing again. Rows equal to the profile's newest license
   # are skipped, so importing the same sheet twice is harmless.
-  # With check_only the report is the same, but nothing is saved.
+  # With dry_run the report is the same, but nothing is saved.
   class BulkRenew
     include Dry::Monads[:result]
 
@@ -11,13 +11,13 @@ module FishingGearLicenses
 
     def self.call(...) = new.call(...)
 
-    def call(rows, scope:, check_only: false)
+    def call(rows, scope:, dry_run: false)
       return Failure(errors: ["At most #{MAX_ROWS} rows can be imported at once"]) if rows.size > MAX_ROWS
 
       results = []
       ActiveRecord::Base.transaction do
         results = renew_all(rows, scope)
-        raise ActiveRecord::Rollback if check_only
+        raise ActiveRecord::Rollback if dry_run
       end
       Success(report(rows, results))
     end

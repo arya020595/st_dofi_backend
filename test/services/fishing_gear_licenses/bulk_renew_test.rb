@@ -40,12 +40,12 @@ class FishingGearLicenses::BulkRenewTest < ActiveSupport::TestCase
     end
   end
 
-  test "check_only gives the same report and saves nothing" do
+  test "dry_run gives the same report and saves nothing" do
     rows = [row(rocbn_no: "RC-1"), row(rocbn_no: "RC-NONE")]
     checked = nil
 
     assert_no_difference(["FishingGearLicense.count", "Audited::Audit.count"]) do
-      checked = bulk_renew(rows, check_only: true)
+      checked = bulk_renew(rows, dry_run: true)
     end
     assert_not_equal "FGL-NEW", @company.reload.fisherman_card_no
     assert_equal bulk_renew(rows), checked

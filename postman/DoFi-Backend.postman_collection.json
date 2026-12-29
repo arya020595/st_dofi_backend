@@ -6720,7 +6720,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"check_only\": true,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"dry_run\": true,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6771,7 +6771,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"check_only\": false,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"dry_run\": false,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"

@@ -35,15 +35,15 @@ so nothing has to run on the expiry date. A license is valid through its expiry 
 
 ## Import Data
 
-The frontend reads the sheet and sends JSON. `check_only` decides whether anything is saved:
+The frontend reads the sheet and sends JSON. `dry_run` decides whether anything is saved:
 
-1. **Check**: send with `"check_only": true`. Every row is checked and nothing is saved.
-2. **Process**: send the same rows with `"check_only": false`. Good rows are saved. This is also what happens when
-   `check_only` is left out.
+1. **Check**: send with `"dry_run": true`. Every row is checked and nothing is saved.
+2. **Process**: send the same rows with `"dry_run": false`. Good rows are saved. This is also what happens when
+   `dry_run` is left out.
 
 ```json
 {
-  "check_only": true,
+  "dry_run": true,
   "licenses": [
     { "rocbn_no": "RC0012345", "license_no": "FGL-003", "issue_date": "2027-01-01", "expiry_date": "2027-12-31" },
     { "owner_ic_no": "01-192839", "license_no": "", "issue_date": "2027-01-01", "expiry_date": "2027-12-31" }
