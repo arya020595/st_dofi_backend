@@ -1,61 +1,41 @@
 module FishingGearLicenses
-  # Renews the licenses in an imported sheet. All or nothing: any error means nothing is saved, and every row's errors
-  # are returned together. Rows equal to the profile's newest license are skipped, so a full export can be sent back
-  # with only some rows changed, and sending the same sheet twice is harmless. A dry run only checks.
+  # Renews the licenses in an imported sheet. Rows that can be renewed are saved; the others are returned as they were
+  # sent, with their errors, so only those need fixing and importing again. Rows equal to the profile's newest license
+  # are skipped, so importing the same sheet twice is harmless.
+  # With check_only the report is the same, but nothing is saved.
   class BulkRenew
     include Dry::Monads[:result]
 
     MAX_ROWS = 1000
+    ROW_KEYS = %i[rocbn_no owner_ic_no license_no issue_date expiry_date].freeze
 
     def self.call(...) = new.call(...)
 
-    def call(rows, scope:, dry_run: false)
-      return too_many_rows if rows.size > MAX_ROWS
+    def call(rows, scope:, check_only: false)
+      return Failure(errors: ["At most #{MAX_ROWS} rows can be imported at once"]) if rows.size > MAX_ROWS
 
-      report = { renewed: 0, skipped: 0 }
-      errors = []
+      results = []
       ActiveRecord::Base.transaction do
-        renew_all(rows, scope, report, errors)
-        raise ActiveRecord::Rollback if errors.any? || dry_run
+        results = renew_all(rows, scope)
+        raise ActiveRecord::Rollback if check_only
       end
-      errors.empty? ? Success(report) : Failure(errors:)
+      Success(report(rows, results))
     end
 
     private
 
-    def too_many_rows = Failure(errors: [error(nil, nil, ["At most #{MAX_ROWS} rows can be imported at once"])])
-
-    def renew_all(rows, scope, report, errors)
-      numbers = rows.pluck(:profile_number)
-      profiles = locked_profiles(scope, numbers)
-      repeated = numbers.tally.select { |_number, count| count > 1 }
-
-      rows.each_with_index do |row, index|
-        number = row[:profile_number]
-        messages = repeated.key?(number) ? ["Profile number is repeated"] : renew(profiles[number], row, report)
-        errors << error(index, number, messages) if messages.any?
+    # One result per row: Success(:renewed), Success(:skipped) or Failure(messages).
+    def renew_all(rows, scope)
+      rows.zip(ProfileMatcher.call(rows, scope:)).map do |row, match|
+        match.success? ? renew(match.value!, row) : match
       end
     end
 
-    # Locked in one fixed order, so two imports at the same time cannot deadlock.
-    def locked_profiles(scope, numbers)
-      scope.where(profile_number: numbers).order(:id).lock.index_by(&:profile_number)
-    end
-
-    # Returns the row's error messages, empty when it was renewed or skipped.
-    def renew(profile, row, report)
-      return ["Profile number was not found"] if profile.nil?
-
-      if unchanged?(profile, row)
-        report[:skipped] += 1
-        return []
-      end
+    def renew(profile, row)
+      return Success(:skipped) if unchanged?(profile, row)
 
       result = Renew.call(profile, row)
-      return result.failure.errors.full_messages if result.failure?
-
-      report[:renewed] += 1
-      []
+      result.success? ? Success(:renewed) : Failure(result.failure.errors.full_messages)
     end
 
     def unchanged?(profile, row)
@@ -65,6 +45,13 @@ module FishingGearLicenses
       profile.restore_attributes
     end
 
-    def error(index, profile_number, messages) = { index:, profile_number:, messages: }
+    def report(rows, results)
+      failed_rows = rows.zip(results).each_with_index.filter_map do |(row, result), row_index|
+        { row_index:, **ROW_KEYS.index_with { row[it] }, errors: result.failure } if result.failure?
+      end
+
+      { renewed_count: results.count(Success(:renewed)), skipped_count: results.count(Success(:skipped)),
+        failed_count: failed_rows.size, failed_rows: }
+    end
   end
 end

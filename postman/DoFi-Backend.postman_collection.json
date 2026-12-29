@@ -6548,7 +6548,7 @@
                   "    pm.expect(data.owner_profile).to.not.be.null;",
                   "    pm.expect(data.admin_profile).to.not.be.null;",
                   "});",
-                  "pm.collectionVariables.set('license_profile_number', pm.response.json().data.profile_number);"
+                  "pm.collectionVariables.set('license_rocbn_no', pm.response.json().data.rocbn_no);"
                 ]
               }
             }
@@ -6692,7 +6692,7 @@
               ]
             },
             {
-              "name": "Bulk Renew - Check (dry run)",
+              "name": "Bulk Renew - Check",
               "request": {
                 "method": "POST",
                 "header": [
@@ -6720,14 +6720,14 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"dry_run\": true,\n  \"licenses\": [\n    {\n      \"profile_number\": \"{{license_profile_number}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"check_only\": true,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
                     }
                   }
                 },
-                "description": "Checks every row and saves nothing. Rows equal to the newest license are skipped. Set license_profile_number first."
+                "description": "Checks every row and saves nothing. Finds companies by rocbn_no and individual fishermen by owner_ic_no; rows that fail come back in failed_rows. Run Show Profiling first: it sets license_rocbn_no. The second row fails on purpose."
               },
               "event": [
                 {
@@ -6735,7 +6735,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Lists the failed row', () => pm.expect(pm.response.json().data.failed_rows[0].row_index).to.eql(1));"
                     ]
                   }
                 }
@@ -6770,14 +6771,14 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"dry_run\": false,\n  \"licenses\": [\n    {\n      \"profile_number\": \"{{license_profile_number}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"check_only\": false,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
                     }
                   }
                 },
-                "description": "All or nothing: any wrong row means nothing is saved (422, errors per row)."
+                "description": "Saves the good rows. Finds companies by rocbn_no and individual fishermen by owner_ic_no; rows that fail come back in failed_rows. Run Show Profiling first: it sets license_rocbn_no. The second row fails on purpose."
               },
               "event": [
                 {
@@ -6785,7 +6786,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Lists the failed row', () => pm.expect(pm.response.json().data.failed_rows[0].row_index).to.eql(1));"
                     ]
                   }
                 }

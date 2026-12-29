@@ -46,30 +46,34 @@ module Api
           assert_equal %w[OLD OLDER], response.parsed_body["data"].pluck("license_no")
         end
 
-        test "bulk_renew checks on a dry run, then saves" do
-          body = { licenses: [renewal.merge(profile_number: @profile.profile_number)] }
+        test "bulk_renew saves the good rows and returns the failed ones as sent" do
+          good = renewal.merge(rocbn_no: @profile.rocbn_no)
+          bad = { owner_ic_no: "01-999999", license_no: "FGL-104", issue_date: "soon", expiry_date: "2027-12-31" }
 
-          post bulk_url, params: body.merge(dry_run: true), headers: @headers, as: :json
-
-          assert_equal({ "renewed" => 1, "skipped" => 0 }, response.parsed_body["data"])
-          assert_equal @old_number, @profile.reload.fisherman_card_no
-
-          post bulk_url, params: body.merge(dry_run: false), headers: @headers, as: :json
+          post bulk_url, params: { licenses: [good, bad] }, headers: @headers, as: :json
 
           assert_response :ok
+          assert_equal({ "renewed_count" => 1, "skipped_count" => 0, "failed_count" => 1,
+                         "failed_rows" => [{ "row_index" => 1, "rocbn_no" => nil, **bad.stringify_keys,
+                                             "errors" => ["No company profile was found with this owner IC No."] }] },
+                       response.parsed_body["data"])
           assert_equal "FGL-NEW", @profile.reload.fisherman_card_no
         end
 
-        test "bulk_renew reports errors per row" do
-          [%w[DOF-X], %w[DOF-X DOF-Y]].each do |numbers|
-            post bulk_url, params: { licenses: numbers.map { renewal.merge(profile_number: it) } },
-                           headers: @headers, as: :json
+        test "bulk_renew with check_only saves nothing" do
+          post bulk_url, params: { check_only: true, licenses: [renewal.merge(rocbn_no: @profile.rocbn_no)] },
+                         headers: @headers, as: :json
 
-            assert_response :unprocessable_content
-            assert_equal(numbers.each_with_index.map do |number, index|
-              { "index" => index, "profile_number" => number, "messages" => ["Profile number was not found"] }
-            end, response.parsed_body["errors"])
-          end
+          assert_response :ok
+          assert_equal 1, response.parsed_body.dig("data", "renewed_count")
+          assert_equal @old_number, @profile.reload.fisherman_card_no
+        end
+
+        test "bulk_renew refuses too many rows" do
+          post bulk_url, params: { licenses: Array.new(1001) { renewal } }, headers: @headers, as: :json
+
+          assert_response :unprocessable_content
+          assert_equal ["At most 1000 rows can be imported at once"], response.parsed_body["errors"]
         end
 
         test "every action needs its permission" do

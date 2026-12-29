@@ -29,10 +29,12 @@ module Api
           end
         end
 
+        # 200 even when some rows failed: the others are saved (unless check_only), and failed_rows lists what to fix.
         def bulk_renew
           authorize FishingGearLicense, :create?, policy_class: CompanyProfilePolicy
 
-          case FishingGearLicenses::BulkRenew.call(bulk_params, scope: policy_scope(CompanyProfile), dry_run: dry_run?)
+          scope = policy_scope(CompanyProfile)
+          case FishingGearLicenses::BulkRenew.call(bulk_params, scope:, check_only: check_only?)
           in Success(report)
             render json: { status: "success", data: report }
           in Failure(errors:)
@@ -48,9 +50,9 @@ module Api
 
         def license_params = params.expect(fishing_gear_license: FishingGearLicense::DETAILS)
 
-        def bulk_params = params.expect(licenses: [[:profile_number, *FishingGearLicense::DETAILS]])
+        def bulk_params = params.expect(licenses: [FishingGearLicenses::BulkRenew::ROW_KEYS])
 
-        def dry_run? = ActiveModel::Type::Boolean.new.cast(params[:dry_run])
+        def check_only? = ActiveModel::Type::Boolean.new.cast(params[:check_only])
       end
     end
   end

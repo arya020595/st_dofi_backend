@@ -35,31 +35,72 @@ so nothing has to run on the expiry date. A license is valid through its expiry 
 
 ## Import Data
 
-The frontend reads the sheet and sends JSON:
+The frontend reads the sheet and sends JSON. `check_only` decides whether anything is saved:
+
+1. **Check**: send with `"check_only": true`. Every row is checked and nothing is saved.
+2. **Process**: send the same rows with `"check_only": false`. Good rows are saved. This is also what happens when
+   `check_only` is left out.
 
 ```json
 {
-  "dry_run": true,
+  "check_only": true,
   "licenses": [
-    { "profile_number": "DOF-0001", "license_no": "FGL-003", "issue_date": "2027-01-01",
-      "expiry_date": "2027-12-31" }
+    { "rocbn_no": "RC0012345", "license_no": "FGL-003", "issue_date": "2027-01-01", "expiry_date": "2027-12-31" },
+    { "owner_ic_no": "01-192839", "license_no": "", "issue_date": "2027-01-01", "expiry_date": "2027-12-31" }
   ]
 }
 ```
 
-1. **Check**: send with `"dry_run": true`. Every row is checked and nothing is saved.
-2. **Process**: send the same rows with `"dry_run": false`.
+| Registration type | Found by |
+| --- | --- |
+| Commercial, Small-Scale (Company) | `rocbn_no` |
+| Small - Scale (Full-Time), Small - Scale (Part-Time) | `owner_ic_no`, since they have no ROCBN |
 
-Success returns `{ "renewed": 12, "skipped": 88 }`. Rows equal to the newest license are skipped, so a full export can
-be sent back, and sending it twice is harmless.
+`rocbn_no` is used when it is filled in, otherwise `owner_ic_no`, so both can be sent for every row. Hyphens and spaces in
+the IC number do not matter.
 
-Any wrong row means nothing is saved (422). Every wrong row is listed, with its position in `licenses`:
+Both steps return the same report: when checking, `renewed_count` is how many rows would be renewed. The response is
+**200 even when some rows failed**, so look at `failed_count`:
 
 ```json
-{ "status": "fail", "errors": [{ "index": 3, "profile_number": "DOF-0004", "messages": ["Fishing Gear License No. can't be blank"] }] }
+{
+  "status": "success",
+  "data": {
+    "renewed_count": 1,
+    "skipped_count": 0,
+    "failed_count": 1,
+    "failed_rows": [
+      {
+        "row_index": 1,
+        "rocbn_no": null,
+        "owner_ic_no": "01-192839",
+        "license_no": "",
+        "issue_date": "2027-01-01",
+        "expiry_date": "2027-12-31",
+        "errors": ["Fishing Gear License No. can't be blank"]
+      }
+    ]
+  }
+}
 ```
 
-At most 1,000 rows per request.
+- `failed_rows` holds the values as they were sent. Build the correction sheet from it; only those rows need importing
+  again.
+- `row_index` is the position in `licenses`, starting at 0.
+- `skipped_count` counts rows equal to the newest license, so importing the same sheet twice is harmless.
+- Every changed row is a renewal. Typos are corrected with PATCH.
+
+Besides the renewal errors above, a row can fail with:
+
+| Message | Meaning |
+| --- | --- |
+| `A ROCBN No. or an owner IC No. is required` | Both are blank |
+| `No company profile was found with this ROCBN No.` (or `owner IC No.`) | Not registered, or removed |
+| `More than one company profile has this ROCBN No.` (or `owner IC No.`) | Renew these one at a time |
+| `The same company profile is in more than one row` | None of those rows is saved |
+
+At most 1,000 rows per request. More returns 422 with `"errors": ["At most 1000 rows can be imported at once"]`.
 
 Export Data uses the list: `GET /api/v1/admin/company_profiles?q[registration_type_eq]=Commercial&q[approval_status_eq]=approved`,
 at most 100 rows per page.
+Put `rocbn_no` and `owner_profile.ic_no` in the sheet, so its rows can be imported again.
