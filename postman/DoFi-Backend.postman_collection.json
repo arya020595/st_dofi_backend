@@ -301,6 +301,11 @@
       "type": "string"
     },
     {
+      "key": "profile_rocbn_no",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "profile_owner_ic",
       "value": "",
       "type": "string"
@@ -6248,7 +6253,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"RC20390923\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2030-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
+              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"{{profile_rocbn_no}}\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2030-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6281,7 +6286,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.set('profile_owner_ic', '01-2' + Math.floor(10000 + Math.random() * 90000));",
-                  "pm.collectionVariables.set('profile_admin_ic', '01-3' + Math.floor(10000 + Math.random() * 90000));"
+                  "pm.collectionVariables.set('profile_admin_ic', '01-3' + Math.floor(10000 + Math.random() * 90000));",
+                  "pm.collectionVariables.set('profile_rocbn_no', 'RC' + Math.floor(10000000 + Math.random() * 90000000));"
                 ]
               }
             }
