@@ -7,12 +7,17 @@ class CompaniesFishingGear < ApplicationRecord
   belongs_to :fishing_gear
   belongs_to :companies_vessel, optional: true
 
+  # `active` is the DoFi Officer's on/off switch, separate from approval_status. Inactive gear is hidden from what a
+  # fisherman can pick for a capture report, but saving a report that uses it still works: the report may have been
+  # filled in offline, at sea, before the gear was switched off.
+  scope :active, -> { where(active: true) }
+
   validates :companies_vessel, presence: true, on: :create
   validate :vessel_belongs_to_company
   validate :vessel_cannot_be_cleared, on: :update
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[id local_name quantity usage_value approval_status company_profile_id fishing_gear_id
+    %w[id local_name quantity usage_value approval_status active company_profile_id fishing_gear_id
        companies_vessel_id discarded_at created_at updated_at]
   end
 
@@ -41,6 +46,7 @@ end
 # Database name: primary
 #
 #  id                  :uuid             not null, primary key
+#  active              :boolean          default(TRUE), not null
 #  amendment_remarks   :text
 #  approval_status     :string           default("pending"), not null
 #  approved_at         :datetime

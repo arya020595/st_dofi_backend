@@ -5,7 +5,7 @@ module Api
         class FishingGearsController < ApplicationController
           include RansackSearchable
 
-          before_action :set_fishing_gear, only: %i[show approve request_amendment]
+          before_action :set_fishing_gear, only: %i[show approve request_amendment deactivate reactivate]
 
           def index
             authorize CompaniesFishingGear, policy_class: CompaniesVesselFishingGearApprovalPolicy
@@ -42,6 +42,30 @@ module Api
               render json: { status: "success", data: CompaniesFishingGearApprovalBlueprint.render_as_hash(gear) }
             in Failure(gear)
               render json: { status: "fail", errors: gear.errors.full_messages }, status: :unprocessable_content
+            end
+          end
+
+          def deactivate
+            authorize @fishing_gear, policy_class: CompaniesVesselFishingGearApprovalPolicy
+
+            if @fishing_gear.update(active: false)
+              render json: { status: "success",
+                             data: CompaniesFishingGearApprovalBlueprint.render_as_hash(@fishing_gear) }
+            else
+              render json: { status: "fail", errors: @fishing_gear.errors.full_messages },
+                     status: :unprocessable_content
+            end
+          end
+
+          def reactivate
+            authorize @fishing_gear, policy_class: CompaniesVesselFishingGearApprovalPolicy
+
+            if @fishing_gear.update(active: true)
+              render json: { status: "success",
+                             data: CompaniesFishingGearApprovalBlueprint.render_as_hash(@fishing_gear) }
+            else
+              render json: { status: "fail", errors: @fishing_gear.errors.full_messages },
+                     status: :unprocessable_content
             end
           end
 
