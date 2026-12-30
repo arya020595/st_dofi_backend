@@ -4,7 +4,7 @@ module Api
       class FishingGearLicensesController < ApplicationController
         include RansackSearchable
 
-        before_action :set_company_profile, only: %i[index create]
+        before_action :set_company_profile, only: %i[index create update]
 
         # The "Past Applications" tab: only licenses that have expired.
         def index
@@ -26,6 +26,18 @@ module Api
           in Failure(company_profile)
             render json: { status: "fail", errors: company_profile.errors.full_messages },
                    status: :unprocessable_content
+          end
+        end
+
+        def update
+          license = @company_profile.fishing_gear_licenses.find(params.expect(:id))
+          authorize license, policy_class: CompanyProfilePolicy
+
+          case FishingGearLicenses::Correct.call(license, license_params)
+          in Success(license)
+            render json: { status: "success", data: FishingGearLicenseBlueprint.render_as_hash(license) }
+          in Failure(record)
+            render json: { status: "fail", errors: record.errors.full_messages }, status: :unprocessable_content
           end
         end
 

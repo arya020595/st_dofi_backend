@@ -1,6 +1,6 @@
 module FishingGearLicenses
   # Registers a company's next license. Officers see it at once, the fisherman once the current one has expired
-  # (CompanyProfile#current_fishing_gear_license). Fixing a typo is not a renewal: that is CompanyProfiles::Update.
+  # (CompanyProfile#current_fishing_gear_license). Fixing a typo is not a renewal: that is FishingGearLicenses::Correct.
   class Renew
     include Dry::Monads[:result]
 
@@ -38,8 +38,9 @@ module FishingGearLicenses
       previous = company_profile.license_expiry_date_in_database
       renewed = company_profile.license_expiry_date
       return if previous.nil? || renewed.nil? || renewed > previous
+      return if company_profile.errors.added?(:license_expiry_date, FishingGearLicense::NOT_AFTER_PREVIOUS)
 
-      company_profile.errors.add(:license_expiry_date, "must be later than the previous license's expiry date")
+      company_profile.errors.add(:license_expiry_date, FishingGearLicense::NOT_AFTER_PREVIOUS)
     end
 
     # The row comes first: saving the profile would otherwise correct the previous license instead.

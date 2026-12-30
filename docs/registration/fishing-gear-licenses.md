@@ -16,7 +16,12 @@ newest one, under older names that the profile endpoints still use:
 | DoFi Officer | The newest license, even while it waits for the current one to expire |
 | Fisherman | The license in force: the first one not expired, or the last one if all have expired |
 
-Both read the same three profile fields. The license in force is worked out on each read (`CompanyProfile#current_fishing_gear_license`),
+Both read the same three profile fields. Officers also get `current_fishing_gear_license` (`id`, `license_no`,
+`issue_date`, `expiry_date`): the license in force, or `null` when none was ever recorded. While a renewal waits, it is
+the only place an officer can see that license, since Past Applications lists expired ones only. Fishermen do not get
+this field.
+
+The license in force is worked out on each read (`CompanyProfile#current_fishing_gear_license`),
 so nothing has to run on the expiry date. A license is valid through its expiry date, in Brunei time.
 
 ## Endpoints (officers only)
@@ -24,11 +29,18 @@ so nothing has to run on the expiry date. A license is valid through its expiry 
 | Action | Request |
 | --- | --- |
 | Renew | `POST /api/v1/admin/company_profiles/:id/fishing_gear_licenses` with `{ "fishing_gear_license": { "license_no", "issue_date", "expiry_date" } }` |
-| Correct the newest license | `PATCH /api/v1/admin/company_profiles/:id` |
+| Correct any license | `PATCH /api/v1/admin/company_profiles/:id/fishing_gear_licenses/:license_id`, same body as Renew |
+| Edit form: correct the newest license, or renew | `PATCH /api/v1/admin/company_profiles/:id` |
 | Past Applications tab (expired licenses) | `GET /api/v1/admin/company_profiles/:id/fishing_gear_licenses` |
 | Import Data | `POST /api/v1/admin/company_profiles/bulk_renew_licenses` |
 
-- **Renew with POST, not PATCH.** PATCH overwrites the newest license and the fisherman may see it at once.
+- **The edit form recognises a renewal by its issue date.** After the stored expiry date it is a new license, and the
+  fisherman keeps seeing the old one until it expires. Anything else corrects the newest license. A renewal whose dates
+  overlap the stored license must therefore use POST, or it overwrites that license.
+- **Correcting a license never adds one**, even when its year changes. `:license_id` comes from
+  `current_fishing_gear_license.id` or Past Applications. The fisherman sees a corrected license in force at once.
+- A corrected expiry date must stay after the previous license's and before the next one's. Two licenses in the same year
+  are fine.
 - A renewal must expire later than the previous license, and only one can wait at a time.
 - An expiry date before today, or before the issue date, is refused when it is set or changed.
 - License fields in a fisherman's PATCH are ignored.

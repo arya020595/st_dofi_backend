@@ -306,6 +306,11 @@
       "type": "string"
     },
     {
+      "key": "fishing_gear_license_id",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "profile_owner_ic",
       "value": "",
       "type": "string"
@@ -6691,7 +6696,60 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('fishing_gear_license_id', pm.response.json().data.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Correct License",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses/{{fishing_gear_license_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses",
+                    "{{fishing_gear_license_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fishing_gear_license\": {\n    \"license_no\": \"FGL-2031-FIXED\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Fixes a mistake in one license without adding a new one. Fields left out keep their value. Run Renew License first: it sets fishing_gear_license_id."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
                     ]
                   }
                 }

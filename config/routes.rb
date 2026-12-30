@@ -150,7 +150,7 @@ Rails.application.routes.draw do
             post :bulk_renew_licenses, action: :bulk_renew,
                                        controller: "/api/v1/company_profiles/fishing_gear_licenses"
           end
-          resources :fishing_gear_licenses, only: %i[index create],
+          resources :fishing_gear_licenses, only: %i[index create update],
                                             controller: "/api/v1/company_profiles/fishing_gear_licenses"
           resources :contacts, only: %i[create update destroy], controller: "/api/v1/company_profiles/contacts"
           resources :vessels, controller: "/api/v1/company_profiles/vessels" do

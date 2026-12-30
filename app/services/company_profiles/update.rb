@@ -19,10 +19,27 @@ module CompanyProfiles
     # Only officers set the license. A fisherman sees the license in force, so sending it back would overwrite a
     # renewal that is waiting.
     def update_profile(company_profile, attributes, updated_by)
-      ignored = updated_by.dofi_officer_platform? ? [] : CompanyProfile::FISHING_GEAR_LICENSE_COLUMNS.values
-      return Success(company_profile) if company_profile.update(attributes.except(:owner, :admin, *ignored))
+      officer = updated_by.dofi_officer_platform?
+      renewal = officer && license_renewal?(company_profile, attributes)
+      ignored = officer && !renewal ? [] : CompanyProfile::FISHING_GEAR_LICENSE_COLUMNS.values
+      return Failure(company_profile) unless company_profile.update(attributes.except(:owner, :admin, *ignored))
 
-      Failure(company_profile)
+      renewal ? renew_license(company_profile, attributes) : Success(company_profile)
+    end
+
+    # The edit form sends a renewal and a corrected typo in the same fields. A license issued after the stored one has
+    # expired is a new one, so it must not overwrite the license the fisherman still uses.
+    def license_renewal?(company_profile, attributes)
+      issue_date = CompanyProfile.type_for_attribute(:issue_date).cast(attributes[:issue_date])
+      expiry_date = company_profile.license_expiry_date
+      issue_date.present? && expiry_date.present? && issue_date > expiry_date
+    end
+
+    def renew_license(company_profile, attributes)
+      details = CompanyProfile::FISHING_GEAR_LICENSE_COLUMNS.transform_values do |column|
+        attributes.fetch(column, company_profile[column])
+      end
+      ::FishingGearLicenses::Renew.call(company_profile, details)
     end
 
     def sync_owner_contact(company_profile, attributes, updated_by)

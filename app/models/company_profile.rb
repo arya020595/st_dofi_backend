@@ -30,7 +30,7 @@ class CompanyProfile < ApplicationRecord
             presence: true, unless: :individual?
   validates(*FISHING_GEAR_LICENSE_COLUMNS.values, presence: true, if: :fishing_gear_license_required?)
   # Only when they change: a profile whose license has expired must stay editable.
-  validate :license_expiry_date_not_past, if: :license_expiry_date_changed?
+  validate :license_expiry_date_not_past, :license_expiry_date_after_previous, if: :license_expiry_date_changed?
   validate :license_expiry_date_not_before_issue_date, if: :fishing_gear_license_changed?
 
   # Keeps the newest FishingGearLicense equal to the columns here, whoever saves them.
@@ -98,6 +98,13 @@ class CompanyProfile < ApplicationRecord
     return if license_expiry_date.nil? || license_expiry_date >= FishingGearLicense.today
 
     errors.add(:license_expiry_date, "can't be before today")
+  end
+
+  def license_expiry_date_after_previous
+    previous_date = latest_fishing_gear_license&.previous_expiry_date
+    return if license_expiry_date.nil? || previous_date.nil? || license_expiry_date > previous_date
+
+    errors.add(:license_expiry_date, FishingGearLicense::NOT_AFTER_PREVIOUS)
   end
 
   def license_expiry_date_not_before_issue_date

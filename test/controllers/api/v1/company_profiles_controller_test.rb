@@ -82,8 +82,8 @@ module Api
         assert_nil response.parsed_body["data"].first["admin_profile"]
       end
 
-      # Guards the FE contract: profiling_status is the only field the Status column added.
-      test "index keeps every existing field and adds profiling_status" do
+      # Guards the FE contract: fields may be added, never renamed or removed.
+      test "index keeps every existing field and adds profiling_status and current_fishing_gear_license" do
         get "/api/v1/admin/company_profiles", params: { q: { id_eq: @target.id } }, headers: @admin_headers
 
         assert_response :ok
@@ -91,7 +91,7 @@ module Api
                         contact_no district mukim village full_address fisherman_card_no issue_date
                         license_expiry_date worker_quota dofi_registration_no approval_status profiling_status
                         amendment_remarks approved_at approved_by date_approval created_at updated_at
-                        owner_profile admin_profile].sort,
+                        owner_profile admin_profile current_fishing_gear_license].sort,
                      response.parsed_body["data"].first.keys.sort
         assert_equal "incomplete", response.parsed_body.dig("data", 0, "profiling_status")
       end

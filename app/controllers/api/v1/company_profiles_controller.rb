@@ -7,7 +7,8 @@ module Api
 
       def index
         authorize CompanyProfile
-        result = apply_ransack_search(policy_scope(CompanyProfile), default_sort: "created_at desc")
+        result = apply_ransack_search(policy_scope(CompanyProfile).includes(:fishing_gear_licenses),
+                                      default_sort: "created_at desc")
         pagy, records = pagy(:offset, result)
         render json: { status: "success",
                        data: CompanyProfileDetailBlueprint.render_as_hash(records, view: detail_view),

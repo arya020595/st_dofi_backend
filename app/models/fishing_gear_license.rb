@@ -3,12 +3,16 @@
 class FishingGearLicense < ApplicationRecord
   TIME_ZONE = "Asia/Brunei".freeze
   DETAILS = %i[license_no issue_date expiry_date].freeze
+  NOT_AFTER_PREVIOUS = "must be later than the previous license's expiry date".freeze
 
   belongs_to :company_profile
 
   audited
 
   validates(*DETAILS, presence: true)
+  validate :expiry_date_not_before_issue_date
+  # Licenses take over from each other by expiry date, so a correction must keep them in order.
+  validate :expiry_date_between_neighbours, on: :update, if: :expiry_date_changed?
 
   scope :expired, -> { where(expiry_date: ...today) }
 
@@ -25,6 +29,30 @@ class FishingGearLicense < ApplicationRecord
 
   # Still valid on the expiry date itself.
   def expired? = expiry_date < self.class.today
+
+  def previous_expiry_date = siblings.where(created_at: ...created_at).maximum(:expiry_date)
+  def next_expiry_date = siblings.where("created_at > ?", created_at).minimum(:expiry_date)
+
+  private
+
+  def siblings = self.class.where(company_profile_id:)
+
+  def expiry_date_not_before_issue_date
+    return if expiry_date.nil? || issue_date.nil? || expiry_date >= issue_date
+
+    errors.add(:expiry_date, "can't be before the issue date")
+  end
+
+  def expiry_date_between_neighbours
+    return if expiry_date.nil?
+
+    previous_date = previous_expiry_date
+    next_date = next_expiry_date
+    errors.add(:expiry_date, NOT_AFTER_PREVIOUS) if previous_date && expiry_date <= previous_date
+    return if next_date.nil? || expiry_date < next_date
+
+    errors.add(:expiry_date, "must be earlier than the next license's expiry date")
+  end
 end
 
 # == Schema Information
