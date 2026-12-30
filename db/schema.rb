@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -334,6 +334,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
     t.index ["companies_fishing_gear_id"], name: "index_fishing_gear_details_on_companies_fishing_gear_id"
   end
 
+  create_table "fishing_gear_licenses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_profile_id", null: false
+    t.datetime "created_at", null: false
+    t.date "expiry_date", null: false
+    t.date "issue_date", null: false
+    t.string "license_no", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_profile_id"], name: "index_fishing_gear_licenses_on_company_profile_id"
+  end
+
   create_table "fishing_gears", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.decimal "fee", precision: 10, scale: 2
@@ -653,6 +663,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
   add_foreign_key "fish_capture_details", "fishing_gear_details"
   add_foreign_key "fishing_gear_details", "capture_reports"
   add_foreign_key "fishing_gear_details", "companies_fishing_gears"
+  add_foreign_key "fishing_gear_licenses", "company_profiles"
   add_foreign_key "manifest_expenses", "manifests"
   add_foreign_key "manifest_histories", "manifests"
   add_foreign_key "manifest_histories", "users", column: "changed_by_id"

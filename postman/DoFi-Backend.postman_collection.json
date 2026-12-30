@@ -301,6 +301,16 @@
       "type": "string"
     },
     {
+      "key": "profile_rocbn_no",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fishing_gear_license_id",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "profile_owner_ic",
       "value": "",
       "type": "string"
@@ -6296,7 +6306,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"RC20390923\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2026-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
+              "raw": "{\n  \"company_profile\": {\n    \"registration_type\": \"Commercial\",\n    \"company_name\": \"Azri Fish Sdn Bhd\",\n    \"company_address\": \"Spg 10, Pantai Serasa, Mukim Serasa\",\n    \"mailing_address\": \"P.O. Box 100, Bandar Seri Begawan BA1111\",\n    \"rocbn_no\": \"{{profile_rocbn_no}}\",\n    \"contact_no\": \"71111111\",\n    \"district\": \"Brunei - Muara\",\n    \"mukim\": \"Serasa\",\n    \"village\": \"Kapok\",\n    \"fisherman_card_no\": \"R-2026-012563\",\n    \"issue_date\": \"2026-01-01\",\n    \"license_expiry_date\": \"2030-12-31\",\n    \"owner\": {\n      \"full_name\": \"Muhammad Shahrizan Bin Haji Said\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_owner_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    },\n    \"admin\": {\n      \"full_name\": \"Seruddin Bin Haji Abdullah\",\n      \"gender\": \"Male\",\n      \"ic_no\": \"{{profile_admin_ic}}\",\n      \"ic_colour\": \"Yellow\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6329,7 +6339,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.set('profile_owner_ic', '01-2' + Math.floor(10000 + Math.random() * 90000));",
-                  "pm.collectionVariables.set('profile_admin_ic', '01-3' + Math.floor(10000 + Math.random() * 90000));"
+                  "pm.collectionVariables.set('profile_admin_ic', '01-3' + Math.floor(10000 + Math.random() * 90000));",
+                  "pm.collectionVariables.set('profile_rocbn_no', 'RC' + Math.floor(10000000 + Math.random() * 90000000));"
                 ]
               }
             }
@@ -6595,7 +6606,8 @@
                   "    const data = pm.response.json().data;",
                   "    pm.expect(data.owner_profile).to.not.be.null;",
                   "    pm.expect(data.admin_profile).to.not.be.null;",
-                  "});"
+                  "});",
+                  "pm.collectionVariables.set('license_rocbn_no', pm.response.json().data.rocbn_no);"
                 ]
               }
             }
@@ -6648,6 +6660,250 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
+            }
+          ]
+        },
+        {
+          "name": "Fishing Gear Licenses",
+          "item": [
+            {
+              "name": "List Past Applications",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses"
+                  ]
+                },
+                "description": "Expired fishing gear licenses only, newest first."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Renew License",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fishing_gear_license\": {\n    \"license_no\": \"FGL-2031\",\n    \"issue_date\": \"2031-01-01\",\n    \"expiry_date\": \"2031-12-31\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Registers the next license. Officers see it at once; the fisherman once the current one has expired. To fix a typo use Update Profiling."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('fishing_gear_license_id', pm.response.json().data.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Correct License",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/{{company_profile_id}}/fishing_gear_licenses/{{fishing_gear_license_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "{{company_profile_id}}",
+                    "fishing_gear_licenses",
+                    "{{fishing_gear_license_id}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fishing_gear_license\": {\n    \"license_no\": \"FGL-2031-FIXED\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Fixes a mistake in one license without adding a new one. Fields left out keep their value. Run Renew License first: it sets fishing_gear_license_id."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bulk Renew - Check",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/bulk_renew_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "bulk_renew_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dry_run\": true,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Checks every row and saves nothing. Finds companies by rocbn_no and individual fishermen by owner_ic_no; rows that fail come back in failed_rows. Run Show Profiling first: it sets license_rocbn_no. The second row fails on purpose."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Lists the failed row', () => pm.expect(pm.response.json().data.failed_rows[0].row_index).to.eql(1));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bulk Renew - Process",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/company_profiles/bulk_renew_licenses",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "company_profiles",
+                    "bulk_renew_licenses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dry_run\": false,\n  \"licenses\": [\n    {\n      \"rocbn_no\": \"{{license_rocbn_no}}\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    },\n    {\n      \"owner_ic_no\": \"00-000000\",\n      \"license_no\": \"FGL-2031\",\n      \"issue_date\": \"2031-01-01\",\n      \"expiry_date\": \"2031-12-31\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Saves the good rows. Finds companies by rocbn_no and individual fishermen by owner_ic_no; rows that fail come back in failed_rows. Run Show Profiling first: it sets license_rocbn_no. The second row fails on purpose."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Lists the failed row', () => pm.expect(pm.response.json().data.failed_rows[0].row_index).to.eql(1));"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },

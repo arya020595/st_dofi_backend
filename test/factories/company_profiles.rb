@@ -9,8 +9,8 @@ FactoryBot.define do
     mukim { "Serasa" }
     village { "Kapok" }
     sequence(:fisherman_card_no) { |n| "R-2026-#{format('%06d', n)}" }
-    issue_date { Date.new(2026, 1, 1) }
-    license_expiry_date { Date.new(2026, 12, 31) }
+    issue_date { 6.months.ago.to_date }
+    license_expiry_date { 6.months.from_now.to_date }
     worker_quota { 34 }
 
     trait :individual do

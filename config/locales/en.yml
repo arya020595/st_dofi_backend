@@ -41,6 +41,14 @@ en:
     directory_unavailable: "Sign-in is temporarily unavailable. Please try again later."
   activerecord:
     attributes:
+      company_profile: # as labelled on the profiling form
+        fisherman_card_no: "Fishing Gear License No."
+        issue_date: "Fishing Gear License Issue Date"
+        license_expiry_date: "Fishing Gear License Expiry Date"
+      fishing_gear_license:
+        license_no: "Fishing Gear License No."
+        issue_date: "Fishing Gear License Issue Date"
+        expiry_date: "Fishing Gear License Expiry Date"
       user:
         ic_number: "IC number"
         normalized_ic_number: "IC number"

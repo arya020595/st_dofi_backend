@@ -10,19 +10,31 @@ class CompanyProfile < ApplicationRecord
   # validate for scenarios that can't happen."
   INDIVIDUAL_REGISTRATION_TYPES = ["Small - Scale (Full-Time)", "Small - Scale (Part-Time)"].freeze
 
+  # Where the newest fishing gear license is kept here. fisherman_card_no is the "Fishing Gear License No.": an old name
+  # the profile endpoints still use.
+  FISHING_GEAR_LICENSE_COLUMNS = { license_no: :fisherman_card_no, issue_date: :issue_date,
+                                   expiry_date: :license_expiry_date }.freeze
+
   has_many :users, dependent: :nullify
   has_many :contacts, class_name: "CompanyProfileContact", dependent: :restrict_with_error
   has_many :companies_vessels, dependent: :restrict_with_error
   has_many :companies_crews, dependent: :restrict_with_error
   has_many :companies_fishing_gears, dependent: :restrict_with_error
   has_many :companies_documents, dependent: :restrict_with_error
+  has_many :fishing_gear_licenses, dependent: :destroy
   has_many :manifests, dependent: :restrict_with_error
   has_many :roles, dependent: :restrict_with_error
 
   validates :registration_type, presence: true
   validates :company_name, :company_address, :contact_no, :district, :mukim, :village,
-            :fisherman_card_no, :issue_date, :license_expiry_date,
             presence: true, unless: :individual?
+  validates(*FISHING_GEAR_LICENSE_COLUMNS.values, presence: true, if: :fishing_gear_license_required?)
+  # Only when they change: a profile whose license has expired must stay editable.
+  validate :license_expiry_date_not_past, :license_expiry_date_after_previous, if: :license_expiry_date_changed?
+  validate :license_expiry_date_not_before_issue_date, if: :fishing_gear_license_changed?
+
+  # Keeps the newest FishingGearLicense equal to the columns here, whoever saves them.
+  after_save :record_fishing_gear_license, if: :fishing_gear_license_saved?
 
   def individual? = INDIVIDUAL_REGISTRATION_TYPES.include?(registration_type)
 
@@ -36,6 +48,23 @@ class CompanyProfile < ApplicationRecord
     profiling_complete? ? "required_approval" : "incomplete"
   end
 
+  # The newest license registered, which may still be waiting for the current one to expire.
+  def fishing_gear_license_details = FISHING_GEAR_LICENSE_COLUMNS.transform_values { self[it] }
+
+  # Takes a hash or params with FishingGearLicense::DETAILS; a missing one is cleared.
+  def fishing_gear_license_details=(details)
+    FISHING_GEAR_LICENSE_COLUMNS.each { |name, column| self[column] = details[name] }
+  end
+
+  # The license in force today, the one the fisherman sees: a renewal takes over once the previous license has expired.
+  def current_fishing_gear_license
+    licenses = fishing_gear_licenses.sort_by(&:created_at)
+    licenses.find { |license| !license.expired? } || licenses.last
+  end
+
+  def latest_fishing_gear_license = fishing_gear_licenses.max_by(&:created_at)
+  def fishing_gear_license_renewal_pending? = current_fishing_gear_license != latest_fishing_gear_license
+
   def self.ransackable_attributes(_auth_object = nil)
     %w[id profile_number dofi_registration_no registration_type company_name rocbn_no
        approval_status discarded_at created_at updated_at]
@@ -47,6 +76,42 @@ class CompanyProfile < ApplicationRecord
 
   def owner_contact = contacts.kept.find_by(designation: "Owner")
   def admin_contact = contacts.kept.find_by(designation: "Admin")
+
+  private
+
+  # Optional for an individual until one is recorded: from then on it can be corrected, not removed.
+  def fishing_gear_license_required? = !individual? || fishing_gear_licenses.exists?
+
+  def fishing_gear_license_changed? = FISHING_GEAR_LICENSE_COLUMNS.values.any? { attribute_changed?(it) }
+  def fishing_gear_license_saved? = FISHING_GEAR_LICENSE_COLUMNS.values.any? { saved_change_to_attribute?(it) }
+
+  # An edit corrects the newest license. A renewal has added its own row by now (FishingGearLicenses::Renew).
+  def record_fishing_gear_license
+    details = fishing_gear_license_details
+    return if details.values.any?(&:blank?)
+
+    license = latest_fishing_gear_license
+    license ? license.update!(details) : fishing_gear_licenses.create!(details)
+  end
+
+  def license_expiry_date_not_past
+    return if license_expiry_date.nil? || license_expiry_date >= FishingGearLicense.today
+
+    errors.add(:license_expiry_date, "can't be before today")
+  end
+
+  def license_expiry_date_after_previous
+    previous_date = latest_fishing_gear_license&.previous_expiry_date
+    return if license_expiry_date.nil? || previous_date.nil? || license_expiry_date > previous_date
+
+    errors.add(:license_expiry_date, FishingGearLicense::NOT_AFTER_PREVIOUS)
+  end
+
+  def license_expiry_date_not_before_issue_date
+    return if license_expiry_date.nil? || issue_date.nil? || license_expiry_date >= issue_date
+
+    errors.add(:license_expiry_date, "can't be before the issue date")
+  end
 end
 
 # == Schema Information
