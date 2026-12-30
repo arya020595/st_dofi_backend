@@ -521,6 +521,18 @@ module Api
           assert_equal expected_lookup_keys, expected_lookup_keys & data.keys
         end
 
+        test "offline_bundle leaves out inactive fishing gear" do
+          manifest = create(:manifest, company_profile: @company_profile, companies_vessel: @vessel)
+          active, = [true, false].map do |state|
+            create(:companies_fishing_gear, :approved, company_profile: @company_profile,
+                                                       companies_vessel: @vessel, active: state)
+          end
+
+          get "/api/v1/fisherman/manifests/#{manifest.id}/offline_bundle", headers: @fisherman_headers
+
+          assert_equal [active.id], response.parsed_body.dig("data", "company_fishing_gears").pluck("id")
+        end
+
         private
 
         def assert_review_history(reviewer)

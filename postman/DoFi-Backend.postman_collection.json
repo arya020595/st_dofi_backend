@@ -1415,6 +1415,54 @@
               "body": "{\n  \"error\": \"You need to sign in or sign up before continuing.\"\n}"
             }
           ]
+        },
+        {
+          "name": "Accept Terms & Conditions (Fisherman)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fisherman_jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/profile/accept_terms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "profile",
+                "accept_terms"
+              ]
+            },
+            "description": "The signed-in user agrees to the Terms & Conditions. No body and no permission needed. The first agreement's date is kept when called again."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('terms_accepted_at is set', () => pm.expect(pm.response.json().data.terms_accepted_at).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "response": []
         }
       ],
       "description": "Self-service profile actions for the signed-in user. Currently just the Rails I18n locale (`en`/`ms`)."

@@ -24,7 +24,8 @@ stays intentionally at the "one screen" level rather than duplicating those.
 
 Operational logs go to container stdout, viewed with `docker compose logs api -f`; requests and
 responses are not persisted to a logging database. See [server logging](operations/server-logging.md)
-and [log management](operations/log-management.md). Business audit history remains separate.
+and [log management](operations/log-management.md). Business audit history remains separate; sign-ins are part of it, see
+[user activity audit](operations/user-activity-audit.md).
 
 ## 1. System context
 

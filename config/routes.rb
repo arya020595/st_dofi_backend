@@ -22,9 +22,10 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       # No default REST actions (only: []) — profile only exposes self-service member actions
-      # like :locale, scoped to current_user rather than an :id.
+      # like :locale and :accept_terms, scoped to current_user rather than an :id.
       resource :profile, only: [], controller: "profiles" do
         patch :locale
+        patch :accept_terms
       end
       post "auth/brunei_id", to: "brunei_id_sessions#create" if Rails.configuration.x.brunei_id_mock_enabled
       post "auth/brunei_id/callback", to: "brunei_id_sessions#callback"
@@ -117,6 +118,8 @@ Rails.application.routes.draw do
             member do
               post :approve
               post :request_amendment
+              post :deactivate
+              post :reactivate
             end
           end
 

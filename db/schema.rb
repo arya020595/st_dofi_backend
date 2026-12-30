@@ -150,6 +150,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.integer "quantity"
     t.datetime "updated_at", null: false
     t.decimal "usage_value", precision: 10, scale: 2
+    t.boolean "active", default: true, null: false
     t.index ["approval_status"], name: "index_companies_fishing_gears_on_approval_status"
     t.index ["approved_by_id"], name: "index_companies_fishing_gears_on_approved_by_id"
     t.index ["companies_vessel_id"], name: "index_companies_fishing_gears_on_companies_vessel_id"
@@ -607,6 +608,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "unit"
     t.datetime "updated_at", null: false
     t.string "username"
+    t.datetime "terms_accepted_at"
     t.index ["company_profile_contact_id"], name: "index_users_on_company_profile_contact_id"
     t.index ["company_profile_contact_id"], name: "index_users_on_company_profile_contact_id_kept_unique", unique: true, where: "((company_profile_contact_id IS NOT NULL) AND (discarded_at IS NULL))"
     t.index ["company_profile_id"], name: "index_users_on_company_profile_id"

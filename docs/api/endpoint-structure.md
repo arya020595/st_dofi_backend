@@ -51,6 +51,7 @@ DELETE /api/v1/auth/sign_out                  # api/v1/sessions#destroy
 GET    /api/v1/auth/me                        # api/v1/sessions#me
 
 PATCH  /api/v1/profile/locale                 # profiles#locale — current_user only
+PATCH  /api/v1/profile/accept_terms           # profiles#accept_terms — current_user only, no body
 
 POST   /api/v1/auth/brunei_id                 # brunei_id_sessions#create — mock only when BRUNEIID_MOCK_ENABLED=true
 POST   /api/v1/auth/brunei_id/callback        # brunei_id_sessions#callback — audience-specific BruneiID OIDC callback
@@ -134,6 +135,8 @@ tab rows via `JettyManagerScope`/`FishermanScope`).
 /api/v1/admin/approvals/fishing_gears          index show
   POST   .../:id/approve
   POST   .../:id/request_amendment
+  POST   .../:id/deactivate                    (sets active: false; approval_status is untouched)
+  POST   .../:id/reactivate                    (sets active: true)
 
 /api/v1/admin/approvals/documents              index show
   POST   .../:id/approve

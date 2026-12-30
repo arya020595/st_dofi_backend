@@ -42,6 +42,16 @@ module Api
               assert_equal @company_gear.fishing_gear.gear_type, data["gear_type"]
             end
 
+            test "create accepts gear switched off after the fisherman recorded it offline" do
+              @company_gear.update!(active: false)
+
+              post "/api/v1/fisherman/manifests/#{@manifest.id}/capture_reports/#{@report.id}/fishing_gear_details",
+                   params: { fishing_gear_detail: { companies_fishing_gear_id: @company_gear.id, quantity: 1 } },
+                   headers: @headers, as: :json
+
+              assert_response :created
+            end
+
             test "destroy removes the gear detail" do
               detail = create(:fishing_gear_detail, capture_report: @report)
 

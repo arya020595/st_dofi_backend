@@ -7,7 +7,7 @@ module Api
         setup do
           @password = "Password123!"
 
-          admin_permissions = %w[view list approve request_amendment].map do |action|
+          admin_permissions = %w[view list approve request_amendment deactivate reactivate].map do |action|
             Permission.find_or_create_by!(code: "companies_vessel_approvals.#{action}") do |p|
               p.name = "Approvals - #{action}"
             end
@@ -47,6 +47,41 @@ module Api
 
           assert_response :ok
           assert_equal "amendment_required", @gear.reload.approval_status
+        end
+
+        test "deactivate switches the gear off without touching its approval or its company's" do
+          @gear.update!(approval_status: "approved")
+          @gear.company_profile.update!(approval_status: "approved")
+
+          post "/api/v1/admin/approvals/fishing_gears/#{@gear.id}/deactivate", headers: @admin_headers
+
+          assert_equal [200, false], [response.status, response.parsed_body.dig("data", "active")]
+          assert_equal [false, "approved"], @gear.reload.values_at(:active, :approval_status)
+          assert_equal "approved", @gear.company_profile.reload.approval_status
+        end
+
+        test "reactivate switches the gear back on" do
+          @gear.update!(active: false)
+
+          post "/api/v1/admin/approvals/fishing_gears/#{@gear.id}/reactivate", headers: @admin_headers
+
+          assert_equal [200, true], [response.status, response.parsed_body.dig("data", "active")]
+          assert_predicate @gear.reload, :active?
+        end
+
+        test "deactivate and reactivate each require their own permission" do
+          approve = Permission.find_by!(code: "companies_vessel_approvals.approve")
+          approver = create(:user, role: create(:role, permissions: [approve]),
+                                   password: @password, password_confirmation: @password)
+          headers = auth_headers_for(approver, password: @password)
+
+          %w[deactivate reactivate].each do |action|
+            post "/api/v1/admin/approvals/fishing_gears/#{@gear.id}/#{action}", headers: headers
+
+            assert_response :forbidden
+          end
+
+          assert_predicate @gear.reload, :active?
         end
       end
     end
